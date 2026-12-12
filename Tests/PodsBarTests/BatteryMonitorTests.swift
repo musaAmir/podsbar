@@ -135,6 +135,53 @@ final class BatteryMonitorTests: XCTestCase {
         XCTAssertEqual(reader.calls, 2)
     }
 
+    func testLateScanCannotRestoreDisconnectedBudsBeforePartialReconnect() async throws {
+        let reader = Reader()
+        let monitor = BatteryMonitor(defaults: isolatedDefaults(), read: { try await reader.read() },
+                                     connectionDelay: .milliseconds(30))
+        defer { monitor.stop() }
+        monitor.refresh()
+        try await waitUntil { reader.calls == 1 }
+        reader.complete()
+        try await waitUntil { !monitor.isRefreshing }
+        let disconnectedAt = monitor.lastUpdated
+
+        monitor.refresh()
+        try await waitUntil { reader.calls == 2 }
+        monitor.refreshAfterConnectionChange()
+        reader.complete([device("A")])
+        try await waitUntil { reader.calls == 3 }
+        XCTAssertNil(monitor.primary)
+        XCTAssertEqual(monitor.lastUpdated, disconnectedAt)
+
+        let reconnected = PodsDevice(name: "A", address: "A", right: 32)
+        reader.complete([reconnected])
+        try await waitUntil { !monitor.isRefreshing }
+        XCTAssertEqual(monitor.primary, reconnected)
+    }
+
+    func testLateFailureAfterConnectionChangeDoesNotMarkReadingsAsFailed() async throws {
+        let reader = Reader()
+        let monitor = BatteryMonitor(defaults: isolatedDefaults(), read: { try await reader.read() },
+                                     connectionDelay: .milliseconds(30))
+        defer { monitor.stop() }
+        monitor.refresh()
+        try await waitUntil { reader.calls == 1 }
+        reader.complete([device("A")])
+        try await waitUntil { !monitor.isRefreshing }
+
+        monitor.refresh()
+        try await waitUntil { reader.calls == 2 }
+        monitor.refreshAfterConnectionChange()
+        reader.fail()
+        try await waitUntil { reader.calls == 3 }
+        XCTAssertNil(monitor.lastError)
+        XCTAssertEqual(monitor.primary, device("A"))
+        reader.complete()
+        try await waitUntil { !monitor.isRefreshing }
+        XCTAssertNil(monitor.primary)
+    }
+
     func testFollowUpIsNotLostWhileScanIsRunning() async throws {
         let reader = Reader()
         let monitor = BatteryMonitor(defaults: isolatedDefaults(), read: { try await reader.read() },

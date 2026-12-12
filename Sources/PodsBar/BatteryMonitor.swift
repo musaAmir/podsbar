@@ -33,7 +33,7 @@ final class BatteryMonitor: ObservableObject {
     private var audioListener: AudioObjectPropertyListenerBlock?
     private var started = false
     private var sleeping = false
-    private var refreshGeneration = 0
+    private var connectionGeneration = 0
     private var needsRefresh = false
 
     init(defaults: UserDefaults = .standard,
@@ -79,8 +79,7 @@ final class BatteryMonitor: ObservableObject {
         timer?.invalidate()
         timer = nil
         isRefreshing = true
-        refreshGeneration += 1
-        let generation = refreshGeneration
+        let generation = connectionGeneration
         let read = self.read
 
         refreshTask = Task { [weak self] in
@@ -91,7 +90,11 @@ final class BatteryMonitor: ObservableObject {
                 result = .failure(error)
             }
 
-            guard let self, !Task.isCancelled, self.refreshGeneration == generation else { return }
+            guard let self, !Task.isCancelled else { return }
+            // A connection change invalidates the report, but the scan still owns
+            // the refresh slot and must hand it off to any queued follow-up.
+            defer { self.finishRefresh() }
+            guard self.connectionGeneration == generation else { return }
             switch result {
             case .success(let found):
                 // Avoid publishing an unchanged array on every poll.
@@ -101,14 +104,17 @@ final class BatteryMonitor: ObservableObject {
             case .failure(let error):
                 self.lastError = error.localizedDescription
             }
-            self.refreshTask = nil
-            self.isRefreshing = false
-            if self.needsRefresh {
-                self.needsRefresh = false
-                self.refresh()
-            } else {
-                self.scheduleTimer()
-            }
+        }
+    }
+
+    private func finishRefresh() {
+        refreshTask = nil
+        isRefreshing = false
+        if needsRefresh {
+            needsRefresh = false
+            refresh()
+        } else {
+            scheduleTimer()
         }
     }
 
@@ -130,7 +136,6 @@ final class BatteryMonitor: ObservableObject {
         timer = nil
         connectionTask?.cancel()
         connectionTask = nil
-        refreshGeneration += 1
         refreshTask?.cancel()
         refreshTask = nil
         needsRefresh = false
@@ -146,6 +151,7 @@ final class BatteryMonitor: ObservableObject {
     /// replacing it coalesces bursts of CoreAudio events into a single follow-up.
     func refreshAfterConnectionChange() {
         guard !sleeping else { return }
+        connectionGeneration += 1
         refreshIfNeeded(maxAge: 2)
         connectionTask?.cancel()
         let delay = connectionDelay
