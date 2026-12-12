@@ -39,7 +39,7 @@ enum BatteryReader {
                 arguments: ["SPBluetoothDataType", "-json", "-timeout", "10"]
             )
             try Task.checkCancellation()
-            return try parse(data)
+            return try parse(data, includeUnreported: true)
         }
         return try await withTaskCancellationHandler {
             try await task.value
@@ -52,7 +52,7 @@ enum BatteryReader {
 
     /// The JSON is `{ SPBluetoothDataType: [ { device_connected: [ { "Name": {...} } ] } ] }`
     /// — each device is a single-key dictionary keyed by its display name.
-    static func parse(_ data: Data) throws -> [PodsDevice] {
+    static func parse(_ data: Data, includeUnreported: Bool = false) throws -> [PodsDevice] {
         guard
             let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
             let sections = root["SPBluetoothDataType"] as? [[String: Any]]
@@ -83,8 +83,8 @@ enum BatteryReader {
                             ?? percent(fields["device_batteryLevel"])
                     )
 
-                    // Keep connected devices only when the report provides a battery reading.
-                    if device.hasAnyReading {
+                    // The connection tracker also needs addresses between readings.
+                    if includeUnreported || device.hasAnyReading {
                         // Reports may repeat a device across controller sections.
                         // Preserve readings from both entries instead of duplicating rows.
                         if let previous = devices[device.address] {

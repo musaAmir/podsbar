@@ -22,6 +22,9 @@ final class BatteryMonitor: ObservableObject {
         return devices.first(where: { $0.left != nil || $0.right != nil || $0.single != nil }) ?? devices.first
     }
 
+    private var connections = ConnectionTracker()
+    var onConnectionUpdate: (([PodsDevice], [PodsDevice]) -> Void)?
+
     private let defaults: UserDefaults
     private let read: () async throws -> [PodsDevice]
     private let connectionDelay: Duration
@@ -96,11 +99,14 @@ final class BatteryMonitor: ObservableObject {
             defer { self.finishRefresh() }
             guard self.connectionGeneration == generation else { return }
             switch result {
-            case .success(let found):
+            case .success(let report):
+                let found = report.filter { $0.hasAnyReading }
+                let arrivals = self.connections.arrivals(in: report)
                 // Avoid publishing an unchanged array on every poll.
                 if self.devices != found { self.devices = found }
                 self.lastError = nil
                 self.lastUpdated = Date()
+                self.onConnectionUpdate?(found, arrivals)
             case .failure(let error):
                 self.lastError = error.localizedDescription
             }
@@ -132,6 +138,7 @@ final class BatteryMonitor: ObservableObject {
 
     func suspend() {
         sleeping = true
+        onConnectionUpdate?([], [])
         timer?.invalidate()
         timer = nil
         connectionTask?.cancel()

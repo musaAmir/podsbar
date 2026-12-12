@@ -20,6 +20,7 @@ enum PodsBarApp {
 @MainActor
 private final class PodsBarDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let monitor = BatteryMonitor()
+    private let connectionPopup = ConnectionPopup()
     private let updates = UpdateController()
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
@@ -51,6 +52,9 @@ private final class PodsBarDelegate: NSObject, NSApplicationDelegate, NSPopoverD
                 self?.updateStatus()
             }
             .store(in: &subscriptions)
+        monitor.onConnectionUpdate = { [weak self] devices, arrivals in
+            self?.connectionPopup.update(devices: devices, arrivals: arrivals)
+        }
         monitor.start()
         updates.willPresentUI = { [weak self] in self?.popover?.performClose(nil) }
         updates.start()
