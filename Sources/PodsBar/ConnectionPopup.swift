@@ -71,48 +71,89 @@ final class ConnectionPopup {
 
 private struct ConnectionCard: View {
     let devices: [PodsDevice]
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        VStack(spacing: 12) {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        if reduceTransparency {
+            content.background(Color(nsColor: .windowBackgroundColor), in: shape)
+        } else {
+            #if compiler(>=6.2)
+            if #available(macOS 26, *) {
+                content
+                    .foregroundStyle(.white)
+                    .drawingGroup()
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    .background(.black.opacity(0.38), in: shape)
+                    .glassEffect(.clear, in: shape)
+            } else {
+                content.background(.ultraThinMaterial, in: shape)
+            }
+            #else
+            content.background(.ultraThinMaterial, in: shape)
+            #endif
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 16) {
             ForEach(devices) { device in
-                HStack(spacing: 12) {
-                    Image(systemName: device.isSingleCell ? "headphones" : "airpods")
-                        .font(.system(size: 24))
-                        .frame(width: 46, height: 46)
-                        .background(.primary.opacity(0.08), in: Circle())
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            Text("Connected").foregroundStyle(.secondary)
+                VStack(spacing: 7) {
+                    Image(systemName: symbol(for: device))
+                        .font(.system(size: 30, weight: .medium))
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 8, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .frame(width: 14, height: 14)
+                                .background(Color.green, in: Circle())
+                                .offset(x: 6, y: 1)
                         }
-                            .font(.caption.weight(.medium))
-                        Text(device.name).font(.headline).lineLimit(1)
-                        HStack(spacing: 10) {
-                            if device.isSingleCell {
-                                reading("Battery", device.single)
-                            } else {
-                                reading("L", device.left)
-                                reading("R", device.right)
-                                reading("Case", device.caseLevel)
-                            }
+                        .accessibilityLabel("Connected")
+                    Text(device.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    HStack(spacing: 10) {
+                        if device.isSingleCell {
+                            reading("Battery", device.single)
+                        } else {
+                            reading("L", device.left)
+                            separator
+                            reading("R", device.right)
+                            separator
+                            reading("Case", device.caseLevel)
                         }
-                        .font(.subheadline.monospacedDigit())
                     }
-                    Spacer(minLength: 0)
+                    .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
                 }
             }
         }
-        .padding(16)
-        .frame(width: 300)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.12)))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 15)
+        .frame(width: 248)
+    }
+
+    private func symbol(for device: PodsDevice) -> String {
+        let name = device.symbolName
+        if NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil { return name }
+        if name.hasPrefix("airpods.pro") { return "airpodspro" }
+        return device.isSingleCell ? "headphones" : "airpods"
+    }
+
+    private var separator: some View {
+        Capsule().fill(.primary.opacity(0.25)).frame(width: 1, height: 11)
     }
 
     private func reading(_ title: String, _ level: Int?) -> some View {
         HStack(spacing: 4) {
-            Text(title).foregroundStyle(.secondary)
-            Text(level.map { "\($0)%" } ?? "—")
-                .foregroundStyle(level.map { $0 <= MenuBarIcon.lowThreshold } == true ? Color.red : Color.primary)
+            Text(title).opacity(0.8)
+            let value = Text(level.map { "\($0)%" } ?? "—").fontWeight(.semibold)
+            if let level, level <= MenuBarIcon.lowThreshold {
+                value.foregroundStyle(.orange)
+            } else {
+                value
+            }
         }
     }
 }

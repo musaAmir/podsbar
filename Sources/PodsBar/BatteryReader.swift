@@ -12,6 +12,28 @@ struct PodsDevice: Equatable, Identifiable {
     var caseLevel: Int?
     /// Single-cell devices (AirPods Max, most Beats) report one level instead of L/R.
     var single: Int?
+    var productID: Int?
+
+    // Prefer Apple's product ID so renaming headphones doesn't change the icon.
+    var symbolName: String {
+        switch productID {
+        case 0x2027: return "airpods.pro.gen3"
+        case 0x200E, 0x2014, 0x2024: return "airpods.pro"
+        case 0x200A, 0x201F, 0x202D: return "airpods.max"
+        case 0x2019, 0x201B, 0x201C, 0x201E, 0x2020: return "airpods.gen4"
+        case 0x2013: return "airpods.gen3"
+        case 0x2002, 0x200F: return "airpods"
+        default: break
+        }
+        let model = name.lowercased().filter { $0.isLetter || $0.isNumber }
+        if model.contains("airpodspro3") || model.contains("airpodsprogen3")
+            || model.contains("airpodsprothirdgeneration") { return "airpods.pro.gen3" }
+        if model.contains("airpodspro") { return "airpods.pro" }
+        if model.contains("airpodsmax") { return "airpods.max" }
+        if model.contains("airpods4") { return "airpods.gen4" }
+        if model.contains("airpods3") { return "airpods.gen3" }
+        return isSingleCell ? "headphones" : "airpods"
+    }
 
     var hasAnyReading: Bool {
         left != nil || right != nil || caseLevel != nil || single != nil
@@ -80,7 +102,8 @@ enum BatteryReader {
                         right: percent(fields["device_batteryLevelRight"]),
                         caseLevel: percent(fields["device_batteryLevelCase"]),
                         single: percent(fields["device_batteryLevelMain"])
-                            ?? percent(fields["device_batteryLevel"])
+                            ?? percent(fields["device_batteryLevel"]),
+                        productID: identifier(fields["device_productID"])
                     )
 
                     // The connection tracker also needs addresses between readings.
@@ -93,7 +116,8 @@ enum BatteryReader {
                                 left: device.left ?? previous.left,
                                 right: device.right ?? previous.right,
                                 caseLevel: device.caseLevel ?? previous.caseLevel,
-                                single: device.single ?? previous.single
+                                single: device.single ?? previous.single,
+                                productID: device.productID ?? previous.productID
                             )
                         } else {
                             devices[device.address] = device
@@ -105,6 +129,13 @@ enum BatteryReader {
 
         // Stable order so the menu bar doesn't flip between two connected sets of buds.
         return devices.values.sorted { $0.address < $1.address }
+    }
+
+    private static func identifier(_ value: Any?) -> Int? {
+        if let number = value as? Int { return number }
+        guard let raw = value as? String else { return nil }
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return text.hasPrefix("0x") ? Int(text.dropFirst(2), radix: 16) : Int(text)
     }
 
     static func normalizeAddress(_ address: String) -> String {

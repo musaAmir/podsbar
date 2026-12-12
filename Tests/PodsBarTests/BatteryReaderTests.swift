@@ -67,6 +67,22 @@ final class BatteryReaderTests: XCTestCase {
         XCTAssertEqual(devices.first?.right, 40)
     }
 
+    func testProductIDSelectsTheModelForRenamedHeadphones() throws {
+        for id: Any in ["0x2027", "0X2027", 8231, "8231"] {
+            let data = try report([["Gym": ["device_productID": id, "device_batteryLevelRight": 36]]])
+            XCTAssertEqual(try BatteryReader.parse(data).first?.symbolName, "airpods.pro.gen3")
+        }
+        let data = try report([["AirPods Pro 3": ["device_productID": "0x2014", "device_batteryLevelLeft": 50]]])
+        XCTAssertEqual(try BatteryReader.parse(data).first?.symbolName, "airpods.pro")
+    }
+
+    func testSymbolFallbackWhenProductIDIsUnavailable() {
+        XCTAssertEqual(PodsDevice(name: "AirPods Pro (3rd generation)", address: "A").symbolName, "airpods.pro.gen3")
+        XCTAssertEqual(PodsDevice(name: "AirPods 4", address: "B").symbolName, "airpods.gen4")
+        XCTAssertEqual(PodsDevice(name: "AirPods Max", address: "C", single: 31).symbolName, "airpods.max")
+        XCTAssertEqual(PodsDevice(name: "Demo", address: "D", single: 31).symbolName, "headphones")
+    }
+
     func testEmptyAndInvalidReports() throws {
         XCTAssertTrue(try BatteryReader.parse(report([])).isEmpty)
         XCTAssertTrue(try BatteryReader.parse(Data(#"{"SPBluetoothDataType":[{}]}"#.utf8)).isEmpty)
