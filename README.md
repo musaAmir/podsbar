@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/190ce860-288c-4ac8-a680-6fd76d6d9c2b
 
 Download the ZIP, unzip it, and move **PodsBar.app** to **Applications**. Open the app to see your battery levels in the menu bar.
 
-Version 1.2.0 is not notarized by Apple; macOS may block its first launch.
+Connect your AirPods to see a battery card for four seconds. The card closes automatically and keeps keyboard focus in your current app.
 
 Already on 1.1.0 or later? Choose **Check for Updates…** in the popover to update in place.
 
