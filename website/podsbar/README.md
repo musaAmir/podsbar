@@ -31,14 +31,15 @@ or repository secrets are required. GitHub provisions HTTPS for the public URL.
 ## Product content
 
 The product scene is a browser demonstration with illustrative battery readings.
-It does not access local Bluetooth devices. Display mode controls and the popover
-can be tried directly on the page.
+It does not access local Bluetooth devices. Visitors can try the display modes, open the
+popover and simulate the four-second connection card.
 
 Download links point to the GitHub v1.3.0 release. Update those links and
 version-specific installation notes when a new app release is published.
 
 No frameworks, external fonts, analytics, cookies, or runtime dependencies. The
-app icon is from the PodsBar project. The product illustration is inline SVG. The
+app icon is from the PodsBar project. The product illustration is inline SVG.
+The wallpaper is by Alexey Topolyanskiy on Unsplash, also used in Hush. The
 system font stack uses the visitor’s native fonts.
 
 The earlier private Sites preview is separate from GitHub Pages and does not

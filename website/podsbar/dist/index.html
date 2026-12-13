@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f7f4">
+  <meta name="theme-color" content="#0b0d0c">
   <meta name="description" content="Your AirPods battery, right in your Mac’s menu bar. PodsBar is a small, native macOS app. Free, open source, and thoughtfully lightweight.">
   <meta property="og:title" content="PodsBar — Your AirPods. At a glance.">
   <meta property="og:description" content="A little clarity for your AirPods. A lightweight, native battery app for the Mac.">
@@ -12,48 +12,77 @@
   <meta property="og:image" content="https://musaamir.github.io/podsbar/assets/app-icon.png">
   <link rel="canonical" href="https://musaamir.github.io/podsbar/">
   <link rel="icon" href="assets/app-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
   <title>PodsBar — Your AirPods. At a glance.</title>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
-  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-    <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></symbol>
-    <symbol id="arrow-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
-    <symbol id="arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
-    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <svg class="defs" aria-hidden="true"><defs>
+    <symbol id="apple-mark" viewBox="0 0 17 20">
+        <path fill="currentColor" d="M13.68 10.6c-.02-2.12 1.73-3.15 1.81-3.2-.99-1.45-2.53-1.64-3.07-1.66-1.3-.13-2.55.77-3.22.77-.66 0-1.69-.75-2.78-.73-1.43.02-2.75.83-3.49 2.11-1.5 2.6-.38 6.45 1.07 8.56.71 1.03 1.56 2.18 2.67 2.14 1.07-.04 1.48-.69 2.78-.69 1.3 0 1.67.69 2.8.67 1.16-.02 1.89-1.05 2.6-2.08.82-1.2 1.16-2.36 1.18-2.42-.03-.01-2.32-.89-2.35-3.47zM11.54 4.18c.59-.72.99-1.72.88-2.72-.85.03-1.88.57-2.49 1.28-.54.63-1.02 1.64-.89 2.61.95.07 1.91-.48 2.5-1.17z"/>
+      </symbol>
     <symbol id="refresh" viewBox="0 0 24 24"><path d="M19 7a8 8 0 1 0 1 7M19 3v5h-5"/></symbol>
-    <symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4M18 9h4m-4 6h4"/></symbol>
-    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
   </defs></svg>
-
-  <header class="header wrap">
-    <a class="brand" href="#" aria-label="PodsBar home"><span class="brand-glyph" aria-hidden="true"><i></i><i></i></span>PodsBar</a>
-    <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#questions">Good to know</a><a href="https://github.com/musaAmir/podsbar" target="_blank" rel="noopener noreferrer">GitHub <svg><use href="#arrow-up-right"/></svg></a></nav>
-    <a class="button button-small" href="#download">Get PodsBar <svg><use href="#arrow-down"/></svg></a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="PodsBar home"><span class="brand-glyph" aria-hidden="true"><i></i><i></i></span>PodsBar</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#try">Try live</a>
+        <a href="#features">Overview</a>
+        <a href="#film">Watch</a>
+        <a href="#questions">Questions</a>
+        <a class="nav-release" href="https://github.com/musaAmir/podsbar/releases">Releases <span class="ver">1.3.0</span></a>
+      </nav>
+      <a class="btn btn-sm topbar-cta" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.zip">
+        <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>Download for Mac
+      </a>
+    </div>
   </header>
-
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
-      <p class="eyebrow"><span class="status-dot"></span> A LITTLE UTILITY FOR YOUR MAC</p>
-      <h1 id="hero-title">Your AirPods.<br><span>At a glance.</span></h1>
-      <p class="hero-description">A little more battery clarity.<br>A lot less breaking your flow.</p>
-      <a class="button" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.zip">Download for Mac <svg><use href="#arrow-down"/></svg></a>
-      <p class="download-meta">Free & open source <span>·</span> macOS 14+</p>
-      <a class="release-note" href="#install-note">v1.3.0 · Notarized by Apple <span aria-hidden="true">↗</span></a>
+      <div class="hero-kicker"><span class="kicker-dot"></span>Free &amp; open source for macOS 14+ · Native Swift</div>
+      <h1 class="claim" id="hero-title">
+        <span class="claim-hi">Your AirPods battery in the menu bar.</span>
+        <span class="claim-lo">Both buds and the case at a glance.</span>
+      </h1>
+      <div class="hero-actions">
+        <a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.zip">
+          <span class="btn-face btn-face-main">
+            <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>
+            <span>Download for Mac</span>
+          </span>
+          <span class="btn-face btn-face-hover" aria-hidden="true">Free · v1.3.0</span>
+        </a>
+        <a class="ghost-link" href="https://github.com/musaAmir/podsbar">View source on GitHub</a>
+      </div>
+      <p class="hero-meta">macOS 14 Sonoma or later · Apple silicon &amp; Intel · Notarized by Apple</p>
+    </section>
 
-      <div class="product-scene" aria-label="Interactive illustration of PodsBar on a Mac desktop">
-        <div class="wallpaper-orb orb-one"></div><div class="wallpaper-orb orb-two"></div><div class="wallpaper-orb orb-three"></div>
-        <div class="desktop-bar">
-          <span class="desktop-left"><span class="finder-mark" aria-hidden="true">◈</span><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span>
+    <section class="desk-section wrap" id="try" aria-label="Interactive PodsBar demo">
+      <div class="desk-bar">
+        <div class="desk-prompt">
+          <span class="live-status"><i class="status-led"></i>Live demo</span>
+          <span class="desk-hint">Try a display mode or click the batteries in the menu bar.</span>
+        </div>
+        <div class="quick-controls">
+          <div class="quick-seg" role="group" aria-label="Try the menu bar display modes"><button class="q-seg" type="button" data-display="both" aria-pressed="true">Both buds</button><button class="q-seg" type="button" data-display="lowest" aria-pressed="false">Lowest bud</button><button class="q-seg" type="button" data-display="none" aria-pressed="false">Icon only</button></div>
+          <button type="button" class="quick-pill" id="connect">Simulate connection</button>
+        </div>
+      </div>
+      <div class="screen-stage">
+        <div class="ambient-glow"></div>
+        <div class="screen">
+          <img class="wallpaper" src="assets/wallpaper.jpg" width="2400" height="1500" alt="">
+          <div class="desktop-bar">
+          <span class="desktop-left"><svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span>
           <div class="desktop-right">
             <button class="menu-trigger" type="button" aria-label="Show or hide PodsBar preview" aria-expanded="true" aria-controls="app-popover"><span class="pod-reading" data-mode="both"><span class="reading-left">88<small>L</small></span><span class="mini-pods"><i style="--charge:88%"></i><i style="--charge:84%"></i></span><span class="reading-right"><small>R</small>84</span></span></button>
             <span class="system-icons" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9a15 15 0 0 1 18 0M6 13a10 10 0 0 1 12 0M9 17a5 5 0 0 1 6 0"/><circle cx="12" cy="20" r="1"/></svg><span class="system-battery"></span></span><time>Fri 9:41</time>
           </div>
         </div>
-        <div class="scene-copy"><span class="scene-kicker">LESS GUESSING.</span><span class="scene-title">More listening.</span><span class="scene-detail">Your battery. Right where it belongs.</span></div>
-        <div class="earbuds" aria-hidden="true">
+
+          <div class="earbuds" aria-hidden="true">
           <svg class="earbud-art" viewBox="0 0 520 440" fill="none">
             <defs>
               <linearGradient id="shell" x1="60" y1="80" x2="290" y2="350" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".4" stop-color="#fcfcfb"/><stop offset=".75" stop-color="#e0e1e3"/><stop offset="1" stop-color="#a8adb4"/></linearGradient>
@@ -83,7 +112,7 @@
           </svg>
         </div>
         <div class="app-popover" id="app-popover">
-          <div class="pop-header"><div><div class="popover-device">Your AirPods Pro</div><div class="pop-status"><span class="green-dot"></span><span id="demo-freshness" aria-live="polite">Connected · Updated 9:41</span></div></div><button class="demo-refresh" aria-label="Refresh example readings" type="button"><svg><use href="#refresh"/></svg></button></div>
+          <div class="pop-header"><div><div class="popover-device">AirPods Pro 3</div><div class="pop-status"><span class="green-dot"></span><span id="demo-freshness" aria-live="polite">Connected · Updated 9:41</span></div></div><button class="demo-refresh" aria-label="Refresh example readings" type="button"><svg><use href="#refresh"/></svg></button></div>
           <div class="pop-tiles">
             <div class="pop-tile"><span class="pop-cell" style="--charge:88%"></span><b>88%</b><span>Left</span></div>
             <div class="pop-tile"><span class="pop-cell" style="--charge:84%"></span><b>84%</b><span>Right</span></div>
@@ -98,51 +127,64 @@
           <div class="pop-item">Check for Updates…<span>v1.3.0</span></div>
           <div class="pop-item">Quit PodsBar<span>⌘Q</span></div>
         </div>
-        <span class="scene-badge"><span class="status-dot"></span> Made to blend in.</span>
-      </div>
-      <p class="scene-caption">A closer look at your menu bar. <span>Interactive preview with example readings.</span></p>
-    </section>
 
-    <section class="film wrap" id="film" aria-labelledby="film-title">
-      <p class="eyebrow">FIFTEEN SECONDS</p>
-      <h2 id="film-title">See it in action.</h2>
-      <video class="film-video" controls muted loop playsinline preload="none" poster="assets/podsbar-launch-poster.jpg" width="1920" height="1080"><source src="assets/podsbar-launch.mp4" type="video/mp4">Your browser can’t play this video. <a href="assets/podsbar-launch.mp4">Download it instead.</a></video>
-    </section>
-
-    <section class="features wrap section-space" id="features" aria-labelledby="features-title">
-      <div class="section-heading"><p class="eyebrow">JUST ENOUGH. JUST RIGHT.</p><h2 id="features-title">The little things.<br>All taken care of.</h2><p>Everything you need to keep listening.<br>Nothing to pull you out of the moment.</p></div>
-      <div class="feature-layout">
-        <div class="display-card">
-          <div class="large-reading" aria-live="polite" aria-atomic="true"><span class="pod-reading" data-mode="both"><span class="reading-left">88<small>L</small></span><span class="mini-pods"><i style="--charge:88%"></i><i style="--charge:84%"></i></span><span class="reading-right"><small>R</small>84</span></span><span class="sr-only" id="display-description">Both buds: left 88 percent, right 84 percent.</span></div>
-          <div class="mode-tabs" role="group" aria-label="Try the menu bar display modes"><button type="button" data-display="both" aria-pressed="true">Both buds</button><button type="button" data-display="lowest" aria-pressed="false">Lowest bud</button><button type="button" data-display="none" aria-pressed="false">Icon only</button></div>
-          <div class="card-copy"><span class="mini-eyebrow">01 / YOUR MENU BAR, YOUR WAY</span><h3>A small detail.<br>A clear picture.</h3><p>Both percentages, the lowest bud, or simply two little capsules. Choose how much you see.</p></div>
-        </div>
-        <div class="feature-list">
-          <article><span class="feature-number">02</span><div><h3>Both buds. And the case.</h3><p>A quick click shows each bud and the case side by side, and flags a bud that’s running low. The case appears when macOS reports it.</p></div></article>
-          <article><span class="feature-number">03</span><div><h3>Ready when you are.</h3><p>Launch at login, connect your AirPods, and get on with your day. No Dock icon to work around.</p></div></article>
-          <article><span class="feature-number">04</span><div><h3>Little app. Kept up to date.</h3><p>Built-in update checks bring new releases to you. You choose when to download and install.</p></div></article>
+          <div class="connection" hidden>
+            <svg viewBox="0 0 46 32" width="46" height="32" aria-hidden="true">
+              <g id="bud"><path fill="white" d="M7 5C13 -2 22 2 22 10c0 3-2 5-4 6v12a3 3 0 0 1-6 0V15C5 14 3 10 7 5Z"/><ellipse cx="5" cy="11" rx="4" ry="5" fill="#ddd"/><ellipse cx="4" cy="11" rx="2" ry="3" fill="#202321"/><path d="M12 5q5-2 6 3" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/></g>
+              <use href="#bud" transform="translate(46 0) scale(-1 1)"/>
+              <circle cx="40" cy="25" r="6" fill="#2abe68"/><path d="m37 25 2 2 4-4" stroke="white" fill="none" stroke-width="1.5"/>
+            </svg>
+            <strong>AirPods Pro 3</strong>
+            <div>L <b>88%</b> <i></i> R <b>84%</b> <i></i> Case <b>100%</b></div>
+          </div>
         </div>
       </div>
+      <p class="caption">Example readings only. This preview doesn’t access Bluetooth.</p>
+      <span class="sr-only" id="display-description" role="status"></span>
+      <span class="sr-only" id="connect-description" role="status"></span>
     </section>
-
-    <section class="philosophy section-space" aria-labelledby="philosophy-title"><div class="wrap philosophy-inner">
-      <div class="philosophy-heading"><p class="eyebrow">LESS, BUT CONSIDERED.</p><h2 id="philosophy-title">Light on your Mac.<br><span>Quiet in your day.</span></h2><p>A utility should earn its place in your menu bar.<br>And ask very little in return.</p><a class="text-link" href="https://github.com/musaAmir/podsbar" target="_blank" rel="noopener noreferrer">See what’s under the hood <svg><use href="#arrow-up-right"/></svg></a></div>
-      <div class="principles"><article><svg class="principle-icon"><use href="#chip"/></svg><div><h3>Native to the Mac.</h3><p>Built with Swift, AppKit, and SwiftUI. About 2.5 MB to download, for Apple silicon and Intel.</p></div></article><article><svg class="principle-icon"><use href="#lock"/></svg><div><h3>Your battery stays yours.</h3><p>No accounts. No analytics. Battery readings stay on your Mac. Update checks connect to GitHub.</p></div></article><article><svg class="principle-icon"><use href="#refresh"/></svg><div><h3>Thoughtful about resources.</h3><p>Checks periodically, pauses during sleep, and creates its popover only when you open it.</p></div></article></div>
-    </div></section>
-
-    <section class="questions wrap section-space" id="questions" aria-labelledby="questions-title"><div><p class="eyebrow">A FEW DETAILS</p><h2 id="questions-title">Good to know.</h2><p>Small app. Straight answers.</p></div>
+    <section class="wrap" id="features" aria-labelledby="features-title">
+      <h2 class="say" id="features-title">From the first connection<span class="say-lo">to the last few percent.</span></h2>
+      <div class="principles">
+        <article class="principle"><b>When you connect</b><p>Connect your AirPods and a small card shows their charge. It disappears on its own and leaves your keyboard focus where it was.</p></article>
+        <article class="principle"><b>Your choice of view</b><p>Show both percentages, keep an eye on the lower one, or let two tiny capsules do the talking.</p></article>
+        <article class="principle"><b>Low battery warning</b><p>Click the menu bar icon to see which bud has 20% or less left. A dash means macOS hasn’t reported a level yet.</p></article>
+      </div>
+    </section>
+    <section class="film-section wrap" id="film" aria-labelledby="film-title">
+      <h2 class="say" id="film-title">Watch PodsBar<span class="say-lo">in fifteen seconds.</span></h2>
+      <div class="film-frame"><video class="film-video" controls muted loop playsinline preload="none" poster="assets/podsbar-launch-poster.jpg" width="1920" height="1080"><source src="assets/podsbar-launch.mp4" type="video/mp4">Your browser can’t play this video. <a href="assets/podsbar-launch.mp4">Download it instead.</a></video></div>
+    </section>
+    <section class="faq-section wrap" id="questions" aria-labelledby="questions-title">
+      <h2 class="say" id="questions-title">Questions<span class="say-lo">and answers.</span></h2>
       <div class="faq-list">
-        <details><summary>Will it work on my Mac?<svg><use href="#plus"/></svg></summary><div class="answer"><p>PodsBar requires macOS 14 Sonoma or later and runs on both Apple silicon and Intel Macs. Connect your AirPods to your Mac to see their battery levels. AirPods Max and other headphones with a single battery show one reading.</p></div></details>
-        <details id="install-note"><summary>How do I install it?<svg><use href="#plus"/></svg></summary><div class="answer"><p>Download the ZIP, unzip it, and move PodsBar.app to your Applications folder. Open the app and look for the two little capsules in your menu bar. You can enable “Launch at login” in the popover.</p><p>When you connect your AirPods, a small card shows their battery levels for four seconds. See the <a href="https://github.com/musaAmir/podsbar/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">release notes</a> before downloading.</p></div></details>
-        <details><summary>Why isn’t my case battery showing?<svg><use href="#plus"/></svg></summary><div class="answer"><p>PodsBar displays the readings macOS provides. Case battery levels can be unavailable or out of date, especially while the case is closed. A dash means macOS hasn’t provided a reading.</p></div></details>
-        <details><summary>How do updates work?<svg><use href="#plus"/></svg></summary><div class="answer"><p>PodsBar uses Sparkle to check GitHub for updates daily. By default, it asks before downloading and installing. You can turn automatic checks off, or select “Check for Updates…” at any time in the app.</p><p>If you have a version older than 1.1.0, which has no updater, download the latest version manually once. Future updates then arrive through the app.</p></div></details>
-        <details><summary>Is it really free?<svg><use href="#plus"/></svg></summary><div class="answer"><p>Yes. PodsBar is free and open source under the MIT license. No subscription, sign-up, or account. You can explore the code, report an issue, or contribute on <a href="https://github.com/musaAmir/podsbar" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></div></details>
+        <details><summary>Will it work on my Mac?<span class="faq-plus" aria-hidden="true"></span></summary><div class="answer"><p>PodsBar requires macOS 14 Sonoma or later and runs on both Apple silicon and Intel Macs. Connect your AirPods to your Mac to see their battery levels. AirPods Max and other headphones with a single battery show one reading.</p></div></details>
+        <details id="install-note"><summary>How do I install it?<span class="faq-plus" aria-hidden="true"></span></summary><div class="answer"><p>Download the ZIP, unzip it, and move PodsBar.app to your Applications folder. Open the app and look for the two little capsules in your menu bar. You can enable “Launch at login” in the popover.</p><p>When you connect your AirPods, a small card shows their battery levels for four seconds. See the <a href="https://github.com/musaAmir/podsbar/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">release notes</a> before downloading.</p></div></details>
+        <details><summary>Why isn’t my case battery showing?<span class="faq-plus" aria-hidden="true"></span></summary><div class="answer"><p>PodsBar displays the readings macOS provides. Case battery levels can be unavailable or out of date, especially while the case is closed. A dash means macOS hasn’t provided a reading.</p></div></details>
+        <details><summary>How do updates work?<span class="faq-plus" aria-hidden="true"></span></summary><div class="answer"><p>PodsBar uses Sparkle to check GitHub for updates daily. By default, it asks before downloading and installing. You can turn automatic checks off, or select “Check for Updates…” at any time in the app.</p><p>If you have a version older than 1.1.0, which has no updater, download the latest version manually once. Future updates then arrive through the app.</p></div></details>
+        <details><summary>Is it really free?<span class="faq-plus" aria-hidden="true"></span></summary><div class="answer"><p>Yes. PodsBar is free and open source under the MIT license. No subscription, sign-up, or account. You can explore the code, report an issue, or contribute on <a href="https://github.com/musaAmir/podsbar" target="_blank" rel="noopener noreferrer">GitHub</a>.</p></div></details>
       </div>
+
     </section>
-
-    <section class="download-section wrap" id="download" aria-labelledby="download-title"><div class="download-panel"><img class="app-icon" src="assets/app-icon.png" alt="PodsBar app icon" width="92" height="92" loading="lazy"><p class="eyebrow">A LITTLE CLARITY GOES A LONG WAY.</p><h2 id="download-title">Back to your listening.</h2><p>Your AirPods battery, right where you need it.</p><a class="button" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.zip">Download for Mac <svg><use href="#arrow-down"/></svg></a><p class="download-meta">v1.3.0 <span>·</span> macOS 14+ <span>·</span> Apple silicon & Intel</p><a class="release-note" href="#install-note">Installation instructions <span aria-hidden="true">↗</span></a></div></section>
+    <section class="download-section wrap" id="download" aria-labelledby="download-title">
+      <img class="download-icon" src="assets/app-icon.png" alt="" width="84" height="84">
+      <h2 class="say" id="download-title">Get PodsBar<span class="say-lo">for your Mac.</span></h2>
+      <div class="hero-actions"><a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.zip">
+          <span class="btn-face btn-face-main">
+            <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>
+            <span>Download for Mac</span>
+          </span>
+          <span class="btn-face btn-face-hover" aria-hidden="true">Free · v1.3.0</span>
+        </a>
+        <a class="ghost-link" href="#install-note">Installation instructions</a>
+      </div>
+      <p class="hero-meta">Free · v1.3.0 · macOS 14+ · Apple silicon &amp; Intel</p>
+    </section>
   </main>
-
-  <footer class="footer wrap"><div class="footer-top"><a class="brand" href="#"><span class="brand-glyph" aria-hidden="true"><i></i><i></i></span>PodsBar</a><span>A little utility. A nicer everyday.</span><div><a href="https://github.com/musaAmir/podsbar" target="_blank" rel="noopener noreferrer">Source code <svg><use href="#arrow-up-right"/></svg></a><a href="https://github.com/musaAmir/podsbar/issues" target="_blank" rel="noopener noreferrer">Report an issue <svg><use href="#arrow-up-right"/></svg></a></div></div><div class="footer-bottom"><span>Made for the Mac. Free & open source.</span><span>PodsBar is an independent app, not affiliated with Apple. AirPods is a trademark of Apple Inc.</span></div></footer>
+  <footer class="footer wrap">
+    <a class="brand" href="#top" aria-label="PodsBar home"><span class="brand-glyph" aria-hidden="true"><i></i><i></i></span>PodsBar</a>
+    <div class="footer-links"><a href="https://github.com/musaAmir/podsbar">Source code</a><a href="https://github.com/musaAmir/podsbar/issues">Report an issue</a><a href="#top">Back to top ↑</a></div>
+    <small>PodsBar is an independent app, unaffiliated with Apple. AirPods is a trademark of Apple Inc. Wallpaper by Alexey Topolyanskiy on Unsplash.</small>
+  </footer>
 </body>
 </html>

@@ -10,15 +10,18 @@ function setDisplayMode(mode) {
 modeButtons.forEach(button => button.addEventListener('click', () => setDisplayMode(button.dataset.display)));
 const trigger = document.querySelector('.menu-trigger');
 const popover = document.querySelector('#app-popover');
+function showPopover(show) {
+  trigger.setAttribute('aria-expanded', String(show));
+  popover.hidden = !show;
+}
 trigger.addEventListener('click', () => {
-  const expanded = trigger.getAttribute('aria-expanded') === 'true';
-  trigger.setAttribute('aria-expanded', String(!expanded));
-  popover.hidden = expanded;
+  const opening = popover.hidden;
+  hideConnection();
+  showPopover(opening);
 });
 popover.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  popover.hidden = true;
-  trigger.setAttribute('aria-expanded', 'false');
+  showPopover(false);
   trigger.focus();
 });
 document.querySelector('.demo-refresh').addEventListener('click', () => {
@@ -40,3 +43,39 @@ if (film && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-mo
     else film.pause();
   }, { threshold: 0.5 }).observe(film);
 }
+
+const heroActions = document.querySelector('.hero-actions');
+function updateHeader() {
+  document.body.classList.toggle('is-float', window.scrollY > 8);
+  document.body.classList.toggle('is-past-cta', heroActions.getBoundingClientRect().bottom < 60);
+}
+window.addEventListener('scroll', updateHeader, { passive: true });
+window.addEventListener('resize', updateHeader);
+updateHeader();
+
+const card = document.querySelector('.connection');
+const announcement = document.querySelector('#connect-description');
+let dismissal;
+let restorePopover = false;
+function hideConnection() {
+  clearTimeout(dismissal);
+  if (restorePopover) showPopover(true);
+  restorePopover = false;
+  card.hidden = true;
+  announcement.textContent = '';
+}
+document.querySelector('#connect').addEventListener('click', () => {
+  hideConnection();
+  restorePopover = !popover.hidden;
+  showPopover(false);
+  card.hidden = false;
+  const bounds = card.getBoundingClientRect();
+  if (bounds.bottom > innerHeight || bounds.top < 64) {
+    card.scrollIntoView({ block: 'center' });
+  }
+  announcement.textContent = 'AirPods Pro 3 connected. Left 88%, right 84%, case 100%.';
+  dismissal = setTimeout(hideConnection, 4000);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideConnection();
+});
