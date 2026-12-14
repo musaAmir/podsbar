@@ -38,7 +38,7 @@ Download links point to the GitHub v1.3.0 release. Update those links and
 version-specific installation notes when a new app release is published.
 
 No frameworks, external fonts, analytics, cookies, or runtime dependencies. The
-app icon is from the PodsBar project. The product illustration is inline SVG.
+app icon is from the PodsBar project. The AirPods Pro illustration is an AI-generated render in `dist/assets/airpods-pro.webp`.
 The wallpaper is by Alexey Topolyanskiy on Unsplash, also used in Hush. The
 system font stack uses the visitor’s native fonts.
 

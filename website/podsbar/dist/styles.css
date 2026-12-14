@@ -355,8 +355,14 @@ button { cursor: pointer; }
 .menu-trigger[aria-expanded=true], .menu-trigger:hover { background: #ffffff30; }
 .menu-trigger .pod-reading { font-size: 13px; }
 .system-icons svg, .demo-refresh svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.earbuds { position: absolute; left: 7%; top: 52%; transform: translateY(-50%); width: min(49%,550px); pointer-events: none; }
-.earbud-art { display: block; width: 100%; }
+.earbuds { position: absolute; left: 10%; top: 52%; transform: translateY(-50%); width: min(43%,500px); pointer-events: none; }
+.earbud-art { width: 100%; filter: drop-shadow(0 22px 18px #04181255); }
+.connected-pair { display: block; width: 48px; margin: 0 auto 6px; position: relative; }
+.connected-pair::after {
+  content: "✓"; position: absolute; bottom: -1px; right: -3px;
+  background: #1ab663; color: white; border-radius: 50%; width: 14px;
+  font: bold 10px/14px system-ui;
+}
 .app-popover { right: 3%; top: 42px; background: #151c1bcc; border-radius: 20px; width: 292px; -webkit-backdrop-filter: blur(28px); }
 .pop-segments button { padding: 0; }
 .connection {
@@ -380,7 +386,7 @@ button { cursor: pointer; }
   .nav-links a:not([href="#try"]):not([href="#questions"]), .is-past-cta .nav-links { display: none; }
   .hero { padding-top: 100px; }
   .topbar-inner { gap: 8px; }
-  .earbuds { left: 0; width: 46%; }
+  .earbuds { left: 3%; width: 43%; }
   .desktop-left span, .system-icons { display: none; }
 }
 @media (max-width: 650px) {

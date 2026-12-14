@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://musaamir.github.io/podsbar/assets/app-icon.png">
   <link rel="canonical" href="https://musaamir.github.io/podsbar/">
   <link rel="icon" href="assets/app-icon.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <title>PodsBar — Your AirPods. At a glance.</title>
   <script src="app.js?v=3" defer></script>
 </head>
@@ -34,7 +34,7 @@
         <a href="#questions">Questions</a>
         <a class="nav-release" href="https://github.com/musaAmir/podsbar/releases">Releases <span class="ver">1.3.0</span></a>
       </nav>
-      <a class="btn btn-sm topbar-cta" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.dmg">
+      <a class="btn btn-sm topbar-cta" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0-Installer.dmg">
         <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>Download for Mac
       </a>
     </div>
@@ -47,7 +47,7 @@
         <span class="claim-lo">Both buds and the case at a glance.</span>
       </h1>
       <div class="hero-actions">
-        <a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.dmg">
+        <a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0-Installer.dmg">
           <span class="btn-face btn-face-main">
             <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>
             <span>Download for Mac</span>
@@ -83,33 +83,7 @@
         </div>
 
           <div class="earbuds" aria-hidden="true">
-          <svg class="earbud-art" viewBox="0 0 520 440" fill="none">
-            <defs>
-              <linearGradient id="shell" x1="60" y1="80" x2="290" y2="350" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".4" stop-color="#fcfcfb"/><stop offset=".75" stop-color="#e0e1e3"/><stop offset="1" stop-color="#a8adb4"/></linearGradient>
-              <linearGradient id="stem" x1="151" y1="190" x2="203" y2="338" gradientUnits="userSpaceOnUse"><stop stop-color="#eceef0"/><stop offset=".38" stop-color="#fff"/><stop offset="1" stop-color="#d2d5da"/></linearGradient>
-              <linearGradient id="edge" x1="70" y1="92" x2="211" y2="214" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5c9ce"/></linearGradient>
-              <filter id="shadow" x="-50%" y="-35%" width="200%" height="200%"><feDropShadow dx="3" dy="20" stdDeviation="15" flood-color="#5b5565" flood-opacity=".18"/></filter>
-              <radialGradient id="speaker"><stop stop-color="#282a2b"/><stop offset="1" stop-color="#080a0b"/></radialGradient>
-            </defs>
-            <g filter="url(#shadow)" transform="translate(8 6) rotate(-17 160 210)">
-              <path d="M155 178c18-3 36 2 40 16l6 128c1 15-6 23-21 23s-23-8-23-22l-7-122z" fill="url(#stem)" stroke="#fff" stroke-opacity=".5"/>
-              <path d="M187 101c24 18 35 48 26 77-9 32-37 43-67 35-24-6-38-21-53-35-17-16-20-39-12-61 8-23 26-39 50-40 22-1 40 10 56 24z" fill="url(#shell)" stroke="url(#edge)" stroke-width="1.4"/>
-              <ellipse cx="105" cy="131" rx="17" ry="31" transform="rotate(24 105 131)" fill="#b6bbc0"/>
-              <ellipse cx="106" cy="131" rx="13" ry="26" transform="rotate(24 106 131)" fill="url(#speaker)"/>
-              <path d="M126 87c31-3 64 24 74 45" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-              <ellipse cx="188" cy="177" rx="5" ry="10" transform="rotate(-16 188 177)" fill="#222628"/>
-              <path d="m166 333 27-1" stroke="#a3a8ad" stroke-width="2"/><path d="m184 224 3 93" stroke="white" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
-            </g>
-            <g filter="url(#shadow)" transform="translate(514 36) scale(-1 1) rotate(-13 160 210)">
-              <path d="M155 178c18-3 36 2 40 16l6 128c1 15-6 23-21 23s-23-8-23-22l-7-122z" fill="url(#stem)" stroke="#fff" stroke-opacity=".5"/>
-              <path d="M187 101c24 18 35 48 26 77-9 32-37 43-67 35-24-6-38-21-53-35-17-16-20-39-12-61 8-23 26-39 50-40 22-1 40 10 56 24z" fill="url(#shell)" stroke="url(#edge)" stroke-width="1.4"/>
-              <ellipse cx="105" cy="131" rx="17" ry="31" transform="rotate(24 105 131)" fill="#b6bbc0"/>
-              <ellipse cx="106" cy="131" rx="13" ry="26" transform="rotate(24 106 131)" fill="url(#speaker)"/>
-              <path d="M126 87c31-3 64 24 74 45" stroke="white" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-              <ellipse cx="188" cy="177" rx="5" ry="10" transform="rotate(-16 188 177)" fill="#222628"/>
-              <path d="m166 333 27-1" stroke="#a3a8ad" stroke-width="2"/><path d="m184 224 3 93" stroke="white" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
-            </g>
-          </svg>
+            <img class="earbud-art" src="assets/airpods-pro.webp" alt="" width="1536" height="1024">
         </div>
         <div class="app-popover" id="app-popover">
           <div class="pop-header"><div><div class="popover-device">AirPods Pro 3</div><div class="pop-status"><span class="green-dot"></span><span id="demo-freshness" aria-live="polite">Connected · Updated 9:41</span></div></div><button class="demo-refresh" aria-label="Refresh example readings" type="button"><svg><use href="#refresh"/></svg></button></div>
@@ -129,11 +103,7 @@
         </div>
 
           <div class="connection" hidden>
-            <svg viewBox="0 0 46 32" width="46" height="32" aria-hidden="true">
-              <g id="bud"><path fill="white" d="M7 5C13 -2 22 2 22 10c0 3-2 5-4 6v12a3 3 0 0 1-6 0V15C5 14 3 10 7 5Z"/><ellipse cx="5" cy="11" rx="4" ry="5" fill="#ddd"/><ellipse cx="4" cy="11" rx="2" ry="3" fill="#202321"/><path d="M12 5q5-2 6 3" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/></g>
-              <use href="#bud" transform="translate(46 0) scale(-1 1)"/>
-              <circle cx="40" cy="25" r="6" fill="#2abe68"/><path d="m37 25 2 2 4-4" stroke="white" fill="none" stroke-width="1.5"/>
-            </svg>
+            <span class="connected-pair"><img src="assets/airpods-pro.webp" alt="" width="48" height="32"></span>
             <strong>AirPods Pro 3</strong>
             <div>L <b>88%</b> <i></i> R <b>84%</b> <i></i> Case <b>100%</b></div>
           </div>
@@ -169,7 +139,7 @@
     <section class="download-section wrap" id="download" aria-labelledby="download-title">
       <img class="download-icon" src="assets/app-icon.png" alt="" width="84" height="84">
       <h2 class="say" id="download-title">Get PodsBar<span class="say-lo">for your Mac.</span></h2>
-      <div class="hero-actions"><a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0.dmg">
+      <div class="hero-actions"><a class="btn btn-lg" href="https://github.com/musaAmir/podsbar/releases/download/v1.3.0/PodsBar-1.3.0-Installer.dmg">
           <span class="btn-face btn-face-main">
             <svg class="btn-icon" aria-hidden="true"><use href="#apple-mark"/></svg>
             <span>Download for Mac</span>
