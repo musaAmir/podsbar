@@ -1,4 +1,5 @@
 import AppKit
+import SceneKit
 import simd
 import XCTest
 @testable import PodsBar
@@ -38,15 +39,32 @@ final class ConnectionPopupTests: XCTestCase {
         XCTAssertEqual(BudsScene.remainingAngle(at: 1.5), 0)
     }
 
-    func testOnlyTippedModelsHaveSiliconeTips() {
-        for hasTips in [true, false] {
-            let parts = BudModel.parts(hasTips: hasTips)
-            XCTAssertEqual(parts.contains { $0.finish == .silicone }, hasTips)
-            for part in parts {
-                XCTAssertFalse(part.mesh.indices.isEmpty)
-                XCTAssertTrue(part.mesh.indices.allSatisfy { part.mesh.vertices.indices.contains(Int($0)) })
-                XCTAssertTrue(part.mesh.normals.allSatisfy { abs(simd_length($0) - 1) < 0.001 })
-            }
+    func testBudsStartInTheCaseAndEndApartAtRest() {
+        let holder = SCNNode()
+        let spinner = SCNNode()
+        holder.addChildNode(spinner)
+        BudsScene.pose(holder, side: 1, at: 0)
+        XCTAssertEqual(holder.opacity, 0)
+        XCTAssertLessThan(holder.scale.x, 1)
+        BudsScene.pose(holder, side: 1, at: BudsScene.duration)
+        XCTAssertEqual(holder.opacity, 1)
+        XCTAssertEqual(holder.scale.x, 1, accuracy: 0.001)
+        XCTAssertEqual(holder.position.y, 0, accuracy: 0.001)
+        XCTAssertEqual(spinner.eulerAngles.y, 0, accuracy: 0.001)
+        // The card closes after four seconds, so the buds must land before that.
+        XCTAssertLessThan(BudsScene.duration, 4)
+    }
+
+    func testModelsAreCompleteAndOnlyProBudsHaveSiliconeTips() {
+        let pro = BudModel.bud(hasTips: true, coarseness: 3), plain = BudModel.bud(hasTips: false, coarseness: 3)
+        let chargingCase = BudModel.chargingCase(coarseness: 3)
+        XCTAssertTrue(pro.contains { $0.finish == .silicone })
+        XCTAssertFalse(plain.contains { $0.finish == .silicone })
+        for part in pro + plain + chargingCase.base + chargingCase.lid {
+            XCTAssertFalse(part.mesh.indices.isEmpty)
+            XCTAssertTrue(part.mesh.indices.allSatisfy { part.mesh.vertices.indices.contains(Int($0)) })
+            XCTAssertTrue(part.mesh.normals.allSatisfy { abs(simd_length($0) - 1) < 0.001 })
+            XCTAssertEqual(part.mesh.light.count, part.mesh.vertices.count)
         }
     }
 }

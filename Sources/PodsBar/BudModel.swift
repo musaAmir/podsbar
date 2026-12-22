@@ -1,9 +1,9 @@
 import simd
 
-/// The earbud shape, described as distance fields and turned into triangles on demand.
-/// It is an original model: Apple's own 3D assets can't be redistributed.
+/// Earbuds and their case, described as distance fields and turned into triangles on demand.
+/// These are original models: Apple's own 3D assets can't be redistributed.
 enum BudModel {
-    enum Finish { case shell, silicone, mesh, metal }
+    enum Finish { case shell, silicone, mesh, metal, light }
 
     struct Part {
         let finish: Finish
@@ -13,53 +13,89 @@ enum BudModel {
     struct Mesh {
         var vertices: [SIMD3<Float>] = []
         var normals: [SIMD3<Float>] = []
+        /// 1 in the open, darker in creases such as where the tip meets the shell.
+        var light: [Float] = []
         var indices: [Int32] = []
     }
 
     typealias Field = (SIMD3<Float>) -> Float
 
-    /// One left bud, about 3 units tall.
-    static func parts(hasTips: Bool) -> [Part] {
-        let head = SIMD3<Float>(0.18, 0.72, 0.05)
-        // The way the bud points into the ear.
-        let ear = simd_normalize(SIMD3<Float>(0.80, 0.16, 0.58))
-        let stemTop = SIMD3<Float>(-0.36, 0.72, -0.12), stemEnd = SIMD3<Float>(-0.36, -1.32, -0.12)
+    /// One left bud. One unit is a centimetre. `coarseness` above 1 trades detail for speed.
+    static func bud(hasTips: Bool, coarseness: Float = 1) -> [Part] {
+        // An egg that narrows and dips towards the ear.
+        let ear = simd_normalize(SIMD3<Float>(0.80, -0.36, 0.50))
+        let head = SIMD3<Float>(0, 0.72, 0)
+        let front = head + ear * (hasTips ? 0.62 : 0.50)
+        let stem = SIMD3<Float>(-0.40, 0, -0.10), stemEnd: Float = -1.30
+        let ventA = SIMD3<Float>(-0.40, 0.98, 0.70), ventB = SIMD3<Float>(-0.22, 0.66, 0.80)
 
-        let shell: Field = { p in
-            let bulb = ellipsoid(p - head, along: ear, length: 0.74, radius: 0.70)
-            let stem = capsule(p, stemTop, stemEnd, 0.275)
-            let nozzle = capsule(p, head, head + ear * (hasTips ? 0.80 : 0.52), hasTips ? 0.36 : 0.46)
-            return smoothUnion(smoothUnion(bulb, stem, 0.30), nozzle, 0.22)
+        let body: Field = { p in
+            let egg = roundCone(p, head, front, 0.80, hasTips ? 0.50 : 0.54)
+            let across = ellipse(SIMD2(p.x - stem.x, p.z - stem.z), SIMD2(0.265, 0.30))
+            let post = smoothMax(across, abs(p.y - (0.6 + stemEnd) / 2) - (0.6 - stemEnd) / 2, 0.14)
+            return smoothUnion(egg, post, 0.26)
         }
-        /// A thin dark or metal inlay that follows the shell's surface.
-        func inlay(_ region: @escaping Field, lift: Float = 0.008) -> Field {
-            { p in max(shell(p) - lift, region(p)) }
+        let slot: Field = { capsule($0, ventA, ventB, 0.135) }
+        let shell: Field = { p in smoothMax(body(p), -max(slot(p), -(body(p) + 0.06)), 0.07) }
+        let vent: Field = { p in max(body(p) + 0.03, slot(p) - 0.03) }
+        let cap: Field = { p in max(body(p) - 0.018, p.y - stemEnd - 0.12) }
+
+        let base = head + ear * 1.02
+        // A bell: full at the skirt, rounding over to a wide sound opening.
+        let tip: Field = { p in
+            let along = simd_dot(p - base, ear)
+            let across = simd_length(p - base - ear * along)
+            let u = abs(along) / (along > 0 ? 0.50 : 0.62), v = across / 0.61
+            let bell = (pow(pow(u, 2.5) + pow(v, 2.5), 0.4) - 1) * 0.5
+            let hole = capsule(p, base + ear * 0.22, base + ear, 0.21)
+            return smoothMax(smoothMax(bell, -hole, 0.12), -along - 0.30, 0.12)
         }
-        let vent = inlay { capsule($0, SIMD3(-0.42, 0.95, 0.62), SIMD3(-0.12, 1.22, 0.52), 0.115) }
-        let contact = inlay { $0.y - stemEnd.y + 0.10 }
+        let whole: Field = hasTips ? { min(body($0), tip($0)) } : body
 
         var parts = [
-            Part(finish: .shell, mesh: surface(of: shell, from: [-0.8, -1.7, -0.9], to: [1.25, 1.6, 1.15], step: 0.045)),
-            Part(finish: .mesh, mesh: surface(of: vent, from: [-0.7, 0.7, 0.2], to: [0.2, 1.5, 0.95], step: 0.014)),
-            Part(finish: .metal, mesh: surface(of: contact, from: [-0.75, -1.7, -0.5], to: [0.05, -1.3, 0.3], step: 0.025)),
+            Part(finish: .shell, mesh: surface(of: shell, from: [-0.95, -1.45, -0.95], to: [1.25, 1.65, 1.0],
+                                               step: 0.034 * coarseness, shadedBy: whole)),
+            Part(finish: .mesh, mesh: surface(of: vent, from: [-0.65, 0.45, 0.3], to: [0.05, 1.2, 1.0], step: 0.018 * coarseness)),
+            Part(finish: .metal, mesh: surface(of: cap, from: [-0.8, -1.45, -0.55], to: [0, -1.05, 0.35], step: 0.018 * coarseness)),
         ]
         if hasTips {
-            let base = head + ear * 0.98
-            let tip: Field = { p in
-                let dome = ellipsoid(p - base, along: ear, length: 0.40, radius: 0.60)
-                let hole = capsule(p, base, base + ear, 0.20)
-                let skirt = simd_dot(p - base, ear) + 0.16
-                return smoothMax(smoothMax(dome, -hole, 0.08), -skirt, 0.10)
-            }
-            let grille: Field = { capsule($0, base, base + ear * 0.12, 0.215) }
-            parts.append(Part(finish: .silicone, mesh: surface(of: tip, from: base - 0.8, to: base + 0.8, step: 0.04)))
-            parts.append(Part(finish: .mesh, mesh: surface(of: grille, from: base - 0.35, to: base + 0.45, step: 0.04)))
+            let grille: Field = { p in max(capsule(p, base, base + ear * 0.2, 0.24), simd_dot(p - base, ear) - 0.24) }
+            parts.append(Part(finish: .silicone, mesh: surface(of: tip, from: base - 0.85, to: base + 0.85,
+                                                                  step: 0.036 * coarseness, shadedBy: whole)))
+            parts.append(Part(finish: .mesh, mesh: surface(of: grille, from: base - 0.4, to: base + 0.5, step: 0.04 * coarseness)))
         } else {
-            let end = head + ear * 0.98
-            let grille = inlay { ellipsoid($0 - end, along: ear, length: 0.30, radius: 0.27) }
-            parts.append(Part(finish: .mesh, mesh: surface(of: grille, from: end - 0.5, to: end + 0.5, step: 0.025)))
+            let end = front + ear * 0.54
+            let grille: Field = { p in max(body(p) - 0.018, ellipsoid(p - end, along: ear, length: 0.35, radius: 0.25)) }
+            parts.append(Part(finish: .mesh, mesh: surface(of: grille, from: end - 0.45, to: end + 0.45, step: 0.02 * coarseness)))
         }
         return parts
+    }
+
+    /// Height of the case's opening, and how far back its hinge sits.
+    static let caseSeam: Float = 0.85, caseHinge: Float = -0.95
+
+    static func chargingCase(coarseness: Float = 1) -> (base: [Part], lid: [Part]) {
+        let pebble: Field = { p in
+            let q = simd_abs(SIMD2(p.x, p.y)) - SIMD2(3.05, 2.32) + 1.75
+            let outline = simd_length(simd_max(q, .zero)) + min(max(q.x, q.y), 0) - 1.75
+            let r: Float = 0.85
+            let d = SIMD2(outline + r, abs(p.z) - 1.08 + r)
+            return simd_length(simd_max(d, .zero)) + min(max(d.x, d.y), 0) - r
+        }
+        let base: Field = { p in
+            let wells = min(capsule(p, [-1.25, -0.8, 0], [-1.25, 2, 0], 0.72), capsule(p, [1.25, -0.8, 0], [1.25, 2, 0], 0.72))
+            return smoothMax(smoothMax(pebble(p), p.y - caseSeam + 0.02, 0.06), -wells, 0.08)
+        }
+        let lid: Field = { p in
+            smoothMax(smoothMax(pebble(p), caseSeam + 0.02 - p.y, 0.06), -(pebble(p) + 0.16), 0.06)
+        }
+        let light: Field = { p in simd_length(p - [0, 0.35, 1.08]) - 0.075 }
+        let low = SIMD3<Float>(-3.2, -2.45, -1.2), high = SIMD3<Float>(3.2, 2.45, 1.2), step = 0.065 * coarseness
+        return (base: [Part(finish: .shell, mesh: surface(of: base, from: low, to: [high.x, caseSeam + 0.15, high.z],
+                                                                step: step, shadedBy: base)),
+                       Part(finish: .light, mesh: surface(of: light, from: [-0.15, 0.2, 0.93], to: [0.15, 0.5, 1.23], step: 0.02))],
+                lid: [Part(finish: .shell, mesh: surface(of: lid, from: [low.x, caseSeam - 0.15, low.z], to: high,
+                                                               step: step, shadedBy: lid))])
     }
 
     // MARK: - Distance fields
@@ -77,6 +113,21 @@ enum BudModel {
         return (k - 1) * min(length, radius)
     }
 
+    /// Two spheres of different sizes with a smooth cone between them.
+    private static func roundCone(_ p: SIMD3<Float>, _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ ra: Float, _ rb: Float) -> Float {
+        let length = simd_length(b - a), axis = (b - a) / length
+        let y = simd_dot(p - a, axis), x = simd_length(p - a - axis * y)
+        let slope = (ra - rb) / length, side = (1 - slope * slope).squareRoot()
+        let k = side * y - slope * x
+        if k < 0 { return simd_length(p - a) - ra }
+        if k > side * length { return simd_length(p - b) - rb }
+        return x * side + y * slope - ra
+    }
+
+    private static func ellipse(_ p: SIMD2<Float>, _ radii: SIMD2<Float>) -> Float {
+        (simd_length(p / radii) - 1) * min(radii.x, radii.y)
+    }
+
     private static func smoothUnion(_ a: Float, _ b: Float, _ k: Float) -> Float {
         let h = max(k - abs(a - b), 0) / k
         return min(a, b) - h * h * k / 4
@@ -87,7 +138,8 @@ enum BudModel {
     // MARK: - Meshing
 
     /// Surface nets: one vertex in every grid cell the surface passes through, joined into quads.
-    static func surface(of field: Field, from low: SIMD3<Float>, to high: SIMD3<Float>, step: Float) -> Mesh {
+    static func surface(of field: Field, from low: SIMD3<Float>, to high: SIMD3<Float>, step: Float,
+                        shadedBy surroundings: Field? = nil) -> Mesh {
         let size = (high - low) / step
         let nx = Int(size.x.rounded(.up)) + 1, ny = Int(size.y.rounded(.up)) + 1, nz = Int(size.z.rounded(.up)) + 1
         func index(_ x: Int, _ y: Int, _ z: Int) -> Int { x + nx * (y + ny * z) }
@@ -117,7 +169,12 @@ enum BudModel {
                                  field(vertex + [0, 0, e]) - field(vertex - [0, 0, e]))
             vertexAt[index(x, y, z)] = Int32(mesh.vertices.count)
             mesh.vertices.append(vertex)
-            mesh.normals.append(simd_length(gradient) > 0 ? simd_normalize(gradient) : [0, 1, 0])
+            let normal = simd_length(gradient) > 0 ? simd_normalize(gradient) : [0, 1, 0]
+            mesh.normals.append(normal)
+            // How far away is everything else, a short step out from the surface?
+            let reach: Float = 0.3
+            let clearance = surroundings.map { min(max($0(vertex + normal * reach) / reach, 0), 1) } ?? 1
+            mesh.light.append(0.3 + 0.7 * clearance)
         } } }
 
         for z in 1..<nz - 1 { for y in 1..<ny - 1 { for x in 1..<nx - 1 {

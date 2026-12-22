@@ -1,24 +1,26 @@
 import SceneKit
 import SwiftUI
 
-/// A pair of 3D earbuds that spin in, slow down and settle facing the viewer.
+/// A charging case opens and a pair of 3D earbuds spin out of it, slow down and settle.
 struct SpinningBuds: NSViewRepresentable {
     /// AirPods Pro have silicone tips; the other models don't.
     let hasTips: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> SCNView {
-        let view = SCNView()
+        let view = SharpSceneView()
         view.backgroundColor = .clear
         view.antialiasingMode = .multisampling4X
         view.scene = BudsScene.empty()
         view.setAccessibilityElement(false)
-        let hasTips = hasTips, spins = !reduceMotion
+        let hasTips = hasTips, moves = !reduceMotion
         Task { @MainActor [weak view] in
             // Meshing takes a few frames' worth of work, so keep it off the main thread.
-            let parts = await Task.detached(priority: .userInitiated) { BudModel.parts(hasTips: hasTips) }.value
+            async let bud = Task.detached(priority: .userInitiated) { BudModel.bud(hasTips: hasTips) }.value
+            async let chargingCase = Task.detached(priority: .userInitiated) { BudModel.chargingCase() }.value
+            let models = await (bud, chargingCase)
             guard let root = view?.scene?.rootNode else { return }
-            BudsScene.addBuds(parts, to: root, spins: spins)
+            BudsScene.add(bud: models.0, chargingCase: models.1, to: root, moves: moves)
         }
         return view
     }
@@ -26,65 +28,104 @@ struct SpinningBuds: NSViewRepresentable {
     func updateNSView(_ view: SCNView, context: Context) {}
 }
 
+/// Draws at double resolution even on a standard display, where thin bright edges look jagged.
+private final class SharpSceneView: SCNView {
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        layer?.contentsScale = max(2, window?.backingScaleFactor ?? 2)
+    }
+}
+
 @MainActor
 enum BudsScene {
-    nonisolated static let spinDuration: TimeInterval = 3.2
+    /// Everything has landed by now, a moment before the card closes.
+    nonisolated static let duration: TimeInterval = 3.4
     nonisolated private static let turns: CGFloat = 2
-    /// Where the buds come to rest: turned a little, so both the vents and the tips show.
-    nonisolated static let restingAngle: CGFloat = -0.35
+    nonisolated private static let caseScale: CGFloat = 0.57, budScaleInCase: CGFloat = 0.52
 
     static func empty() -> SCNScene {
         let scene = SCNScene()
         scene.lightingEnvironment.contents = studio
-        scene.lightingEnvironment.intensity = 1.3
+        scene.lightingEnvironment.intensity = 2.0
 
         let camera = SCNCamera()
         camera.fieldOfView = 20
-        camera.wantsHDR = true
-        camera.wantsExposureAdaptation = false
         let eye = SCNNode()
         eye.camera = camera
-        eye.position = SCNVector3(0, 0.35, 9.8)
+        eye.position = SCNVector3(0, 0.9, 9.6)
         eye.look(at: SCNVector3(0, 0, 0))
         scene.rootNode.addChildNode(eye)
-
-        let key = SCNNode()
-        key.light = SCNLight()
-        key.light?.type = .directional
-        key.light?.intensity = 350
-        key.eulerAngles = SCNVector3(-0.9, -0.5, 0)
-        scene.rootNode.addChildNode(key)
         return scene
     }
 
-    static func addBuds(_ parts: [BudModel.Part], to root: SCNNode, spins: Bool) {
+    /// The case opens, the buds rise out spinning, and the case drops away.
+    /// Without motion, just show the buds at rest.
+    static func add(bud: [BudModel.Part], chargingCase: (base: [BudModel.Part], lid: [BudModel.Part]), to root: SCNNode, moves: Bool) {
         for side in [CGFloat(-1), 1] {
-            let bud = SCNNode()
-            for part in parts { bud.addChildNode(SCNNode(geometry: geometry(for: part, mirrored: side > 0))) }
-            let spinner = SCNNode()
-            spinner.position = SCNVector3(side * 1.32, 0, 0)
+            let shape = node(for: bud, mirrored: side > 0)
             // Turn around the middle of the bud, not its stem.
-            bud.position = SCNVector3(side * 0.28, 0.06, -0.26)
-            spinner.addChildNode(bud)
-            spinner.eulerAngles.y = side * restingAngle
-            root.addChildNode(spinner)
-            guard spins else { continue }
-            // The first frame can lag the card slightly, so grow in rather than pop in.
-            spinner.scale = SCNVector3(0.01, 0.01, 0.01)
-            let grow = SCNAction.scale(to: 1, duration: 0.45)
-            grow.timingMode = .easeOut
-            spinner.runAction(grow)
-            // The buds turn in opposite directions, so the pair stays symmetrical.
-            spinner.runAction(.customAction(duration: spinDuration) { node, elapsed in
-                node.eulerAngles.y = side * (restingAngle + remainingAngle(at: elapsed / spinDuration))
-            })
+            shape.position = SCNVector3(side * 0.18, -0.12, -0.12)
+            let spinner = SCNNode()
+            spinner.addChildNode(shape)
+            let holder = SCNNode()
+            holder.addChildNode(spinner)
+            root.addChildNode(holder)
+            pose(holder, side: side, at: moves ? 0 : duration)
+            guard moves else { continue }
+            holder.runAction(.customAction(duration: duration) { node, elapsed in pose(node, side: side, at: elapsed) })
         }
+        guard moves else { return }
+
+        let lid = SCNNode()
+        let hinge = SCNVector3(0, CGFloat(BudModel.caseSeam), CGFloat(BudModel.caseHinge))
+        lid.position = hinge
+        let cover = node(for: chargingCase.lid)
+        cover.position = SCNVector3(0, -hinge.y, -hinge.z)
+        lid.addChildNode(cover)
+        let box = node(for: chargingCase.base)
+        box.addChildNode(lid)
+        root.addChildNode(box)
+        box.runAction(.sequence([.customAction(duration: 1.7) { node, elapsed in
+            let arrive = ease(elapsed, from: 0, to: 0.35), leave = ease(elapsed, from: 1.0, to: 1.6)
+            node.position.y = -0.2 - 1.2 * leave
+            // Shrink rather than fade: a see-through case would show its insides.
+            let scale = caseScale * max(0.01, arrive * (1 - leave))
+            node.scale = SCNVector3(scale, scale, scale)
+            node.isHidden = arrive == 0 || leave == 1
+            node.childNodes.last?.eulerAngles.x = -1.9 * ease(elapsed, from: 0.3, to: 0.75)
+        }, .removeFromParentNode()]))
+    }
+
+    /// Where a bud is at a given moment: in the case, then out, up and slowing to a stop.
+    nonisolated static func pose(_ holder: SCNNode, side: CGFloat, at time: TimeInterval) {
+        let out = ease(time, from: 0.6, to: 1.45)
+        let scale = budScaleInCase + (1 - budScaleInCase) * out
+        holder.scale = SCNVector3(scale, scale, scale)
+        // Lift clear of the case first, then move apart.
+        let apart = ease(time, from: 0.85, to: 1.45)
+        holder.position = SCNVector3(side * (0.75 + 0.55 * apart), -0.45 + 0.45 * ease(time, from: 0.6, to: 1.2), 0)
+        holder.opacity = time < 0.35 ? 0 : 1
+        holder.eulerAngles.z = -side * 0.24 * apart
+        holder.childNodes.first?.eulerAngles.y = side * remainingAngle(at: (time - 0.6) / (duration - 0.6))
     }
 
     /// Fast at first, easing out to exactly zero so the buds land in their resting pose.
     nonisolated static func remainingAngle(at progress: CGFloat) -> CGFloat {
         let left = 1 - min(max(progress, 0), 1)
         return turns * 2 * .pi * left * left * left
+    }
+
+    nonisolated private static func ease(_ time: TimeInterval, from start: TimeInterval, to end: TimeInterval) -> CGFloat {
+        let t = min(max((time - start) / (end - start), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    // MARK: - Geometry
+
+    private static func node(for parts: [BudModel.Part], mirrored: Bool = false) -> SCNNode {
+        let node = SCNNode()
+        for part in parts { node.addChildNode(SCNNode(geometry: geometry(for: part, mirrored: mirrored))) }
+        return node
     }
 
     private static func geometry(for part: BudModel.Part, mirrored: Bool) -> SCNGeometry {
@@ -94,7 +135,11 @@ enum BudsScene {
         // Mirroring reverses the winding, so swap it back to keep faces pointing outward.
         var indices = part.mesh.indices
         if mirrored { for i in stride(from: 0, to: indices.count, by: 3) { indices.swapAt(i, i + 1) } }
-        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals)],
+        let shades = part.mesh.light.map { SIMD4<Float>($0, $0, $0, 1) }
+        let colors = SCNGeometrySource(data: shades.withUnsafeBytes { Data($0) }, semantic: .color, vectorCount: shades.count,
+                                       usesFloatComponents: true, componentsPerVector: 4, bytesPerComponent: 4,
+                                       dataOffset: 0, dataStride: MemoryLayout<SIMD4<Float>>.stride)
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals), colors],
                                    elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
         geometry.materials = [material(for: part.finish)]
         return geometry
@@ -105,32 +150,35 @@ enum BudsScene {
         material.lightingModel = .physicallyBased
         switch finish {
         case .shell:
-            material.diffuse.contents = NSColor(white: 0.93, alpha: 1)
-            material.roughness.contents = 0.16
+            material.diffuse.contents = NSColor(white: 0.90, alpha: 1)
+            material.roughness.contents = 0.12
             material.clearCoat.contents = 1.0
         case .silicone:
-            material.diffuse.contents = NSColor(white: 0.80, alpha: 1)
-            material.roughness.contents = 0.55
+            material.diffuse.contents = NSColor(red: 0.93, green: 0.94, blue: 0.945, alpha: 1)
+            material.roughness.contents = 0.42
         case .mesh:
-            material.diffuse.contents = NSColor(white: 0.035, alpha: 1)
-            material.roughness.contents = 0.5
+            material.diffuse.contents = NSColor(white: 0.03, alpha: 1)
+            material.roughness.contents = 0.6
         case .metal:
-            material.diffuse.contents = NSColor(white: 0.75, alpha: 1)
+            material.diffuse.contents = NSColor(white: 0.82, alpha: 1)
             material.metalness.contents = 1.0
-            material.roughness.contents = 0.2
+            material.roughness.contents = 0.3
+        case .light:
+            material.diffuse.contents = NSColor.black
+            material.emission.contents = NSColor(red: 0.2, green: 0.95, blue: 0.4, alpha: 1)
         }
         return material
     }
 
-    /// Soft boxes on a dim backdrop, wrapped around the scene for reflections.
+    /// Soft boxes in a dim room, wrapped around the scene for reflections.
     private static var studio: NSImage {
         NSImage(size: NSSize(width: 512, height: 256), flipped: false) { rect in
-            NSGradient(colors: [NSColor(white: 0.34, alpha: 1), NSColor(white: 0.55, alpha: 1),
-                                NSColor(white: 0.9, alpha: 1)])?.draw(in: rect, angle: 90)
+            NSGradient(colors: [NSColor(white: 0.30, alpha: 1), NSColor(white: 0.50, alpha: 1),
+                                NSColor(white: 0.72, alpha: 1)])?.draw(in: rect, angle: 90)
             NSColor.white.setFill()
-            for box in [NSRect(x: 40, y: 120, width: 60, height: 96), NSRect(x: 215, y: 150, width: 90, height: 60),
-                        NSRect(x: 400, y: 110, width: 46, height: 110)] {
-                NSBezierPath(roundedRect: box, xRadius: 14, yRadius: 14).fill()
+            for box in [NSRect(x: 20, y: 110, width: 70, height: 110), NSRect(x: 190, y: 165, width: 130, height: 60),
+                        NSRect(x: 340, y: 90, width: 34, height: 130), NSRect(x: 440, y: 120, width: 50, height: 90)] {
+                NSBezierPath(roundedRect: box, xRadius: 12, yRadius: 12).fill()
             }
             return true
         }
