@@ -34,7 +34,7 @@ The product scene is a browser demonstration with illustrative battery readings.
 It does not access local Bluetooth devices. Visitors can try the display modes, open the
 popover and simulate the four-second connection card.
 
-Download links point to the GitHub v1.3.0 release. Update those links and
+Download links point to the GitHub v1.4.0 release. Update those links and
 version-specific installation notes when a new app release is published.
 
 No frameworks, external fonts, analytics, cookies, or runtime dependencies. The
