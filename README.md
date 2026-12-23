@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/190ce860-288c-4ac8-a680-6fd76d6d9c2b
 
 ## Install
 
-Open the [DMG](https://github.com/musaAmir/podsbar/releases/download/v1.4.0/PodsBar-1.4.0-Installer.dmg) and drag **PodsBar.app** into **Applications**. Eject the disk image, then open PodsBar from Applications to see your battery levels in the menu bar.
+Open the [DMG](https://github.com/musaAmir/podsbar/releases/download/v1.4.1/PodsBar-1.4.1-Installer.dmg) and drag **PodsBar.app** into **Applications**. Eject the disk image, then open PodsBar from Applications to see your battery levels in the menu bar.
 
 Connect your AirPods to see a battery card for four seconds. The card closes automatically and keeps keyboard focus in your current app.
 
