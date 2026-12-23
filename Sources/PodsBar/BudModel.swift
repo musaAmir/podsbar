@@ -23,29 +23,32 @@ enum BudModel {
     /// One left bud. One unit is a centimetre. `coarseness` above 1 trades detail for speed.
     static func bud(hasTips: Bool, coarseness: Float = 1) -> [Part] {
         // An egg that narrows and dips towards the ear.
-        let ear = simd_normalize(SIMD3<Float>(0.80, -0.36, 0.50))
+        let ear = simd_normalize(SIMD3<Float>(0.80, -0.60, 0.48))
         let head = SIMD3<Float>(0, 0.72, 0)
-        let front = head + ear * (hasTips ? 0.62 : 0.50)
-        let stem = SIMD3<Float>(-0.40, 0, -0.10), stemEnd: Float = -1.30
-        let ventA = SIMD3<Float>(-0.40, 0.98, 0.70), ventB = SIMD3<Float>(-0.22, 0.66, 0.80)
+        let front = head + ear * (hasTips ? 0.74 : 0.52)
+        let stem = SIMD3<Float>(-0.38, 0, -0.08), stemEnd: Float = -1.26
 
         let body: Field = { p in
-            let egg = roundCone(p, head, front, 0.80, hasTips ? 0.50 : 0.54)
-            let across = ellipse(SIMD2(p.x - stem.x, p.z - stem.z), SIMD2(0.265, 0.30))
+            let egg = roundCone(p, head, front, 0.80, hasTips ? 0.52 : 0.54)
+            let across = ellipse(SIMD2(p.x - stem.x, p.z - stem.z), SIMD2(0.30, 0.33))
             let post = smoothMax(across, abs(p.y - (0.6 + stemEnd) / 2) - (0.6 - stemEnd) / 2, 0.14)
-            return smoothUnion(egg, post, 0.26)
+            return smoothUnion(egg, post, 0.11)
         }
-        let slot: Field = { capsule($0, ventA, ventB, 0.135) }
+        let slot: Field = { p in max(capsule(SIMD3(p.x, p.y, 0), [-0.36, 0.99, 0], [-0.32, 0.62, 0], 0.14), -p.z) }
         let shell: Field = { p in smoothMax(body(p), -max(slot(p), -(body(p) + 0.06)), 0.07) }
         let vent: Field = { p in max(body(p) + 0.03, slot(p) - 0.03) }
-        let cap: Field = { p in max(body(p) - 0.018, p.y - stemEnd - 0.12) }
+        // The metal end sits inside the stem and peeks out below it.
+        let cap: Field = { p in
+            let across = ellipse(SIMD2(p.x - stem.x, p.z - stem.z), SIMD2(0.25, 0.28))
+            return smoothMax(across, abs(p.y - stemEnd) - 0.045, 0.05)
+        }
 
-        let base = head + ear * 1.02
-        // A bell: full at the skirt, rounding over to a wide sound opening.
+        let base = head + ear * 1.10
+        // A bell: flared at the skirt, narrowing to a wide sound opening.
         let tip: Field = { p in
             let along = simd_dot(p - base, ear)
             let across = simd_length(p - base - ear * along)
-            let u = abs(along) / (along > 0 ? 0.50 : 0.62), v = across / 0.61
+            let u = abs(along) / (along > 0 ? 0.48 : 0.75), v = across / (0.62 - 0.09 * along)
             let bell = (pow(pow(u, 2.5) + pow(v, 2.5), 0.4) - 1) * 0.5
             let hole = capsule(p, base + ear * 0.22, base + ear, 0.21)
             return smoothMax(smoothMax(bell, -hole, 0.12), -along - 0.30, 0.12)
@@ -54,12 +57,12 @@ enum BudModel {
 
         var parts = [
             Part(finish: .shell, mesh: surface(of: shell, from: [-0.95, -1.45, -0.95], to: [1.25, 1.65, 1.0],
-                                               step: 0.034 * coarseness, shadedBy: whole)),
-            Part(finish: .mesh, mesh: surface(of: vent, from: [-0.65, 0.45, 0.3], to: [0.05, 1.2, 1.0], step: 0.018 * coarseness)),
-            Part(finish: .metal, mesh: surface(of: cap, from: [-0.8, -1.45, -0.55], to: [0, -1.05, 0.35], step: 0.018 * coarseness)),
+                                               step: 0.028 * coarseness, shadedBy: whole)),
+            Part(finish: .mesh, mesh: surface(of: vent, from: [-0.62, 0.38, 0.3], to: [-0.06, 1.24, 1.0], step: 0.018 * coarseness)),
+            Part(finish: .metal, mesh: surface(of: cap, from: [-0.75, -1.42, -0.45], to: [0, -1.1, 0.3], step: 0.018 * coarseness)),
         ]
         if hasTips {
-            let grille: Field = { p in max(capsule(p, base, base + ear * 0.2, 0.24), simd_dot(p - base, ear) - 0.24) }
+            let grille: Field = { p in max(capsule(p, base, base + ear * 0.3, 0.27), simd_dot(p - base, ear) - 0.33) }
             parts.append(Part(finish: .silicone, mesh: surface(of: tip, from: base - 0.85, to: base + 0.85,
                                                                   step: 0.036 * coarseness, shadedBy: whole)))
             parts.append(Part(finish: .mesh, mesh: surface(of: grille, from: base - 0.4, to: base + 0.5, step: 0.04 * coarseness)))

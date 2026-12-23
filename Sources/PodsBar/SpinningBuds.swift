@@ -46,7 +46,7 @@ enum BudsScene {
     static func empty() -> SCNScene {
         let scene = SCNScene()
         scene.lightingEnvironment.contents = studio
-        scene.lightingEnvironment.intensity = 2.0
+        scene.lightingEnvironment.intensity = 0.36
 
         let camera = SCNCamera()
         camera.fieldOfView = 20
@@ -91,7 +91,7 @@ enum BudsScene {
             // Shrink rather than fade: a see-through case would show its insides.
             let scale = caseScale * max(0.01, arrive * (1 - leave))
             node.scale = SCNVector3(scale, scale, scale)
-            node.isHidden = arrive == 0 || leave == 1
+            node.isHidden = arrive == 0 || leave > 0.95
             node.childNodes.last?.eulerAngles.x = -1.9 * ease(elapsed, from: 0.3, to: 0.75)
         }, .removeFromParentNode()]))
     }
@@ -102,10 +102,10 @@ enum BudsScene {
         let scale = budScaleInCase + (1 - budScaleInCase) * out
         holder.scale = SCNVector3(scale, scale, scale)
         // Lift clear of the case first, then move apart.
-        let apart = ease(time, from: 0.85, to: 1.45)
+        let apart = ease(time, from: 0.75, to: 1.3)
         holder.position = SCNVector3(side * (0.75 + 0.55 * apart), -0.45 + 0.45 * ease(time, from: 0.6, to: 1.2), 0)
         holder.opacity = time < 0.35 ? 0 : 1
-        holder.eulerAngles.z = -side * 0.24 * apart
+        holder.eulerAngles.z = -side * 0.32 * apart
         holder.childNodes.first?.eulerAngles.y = side * remainingAngle(at: (time - 0.6) / (duration - 0.6))
     }
 
@@ -150,8 +150,8 @@ enum BudsScene {
         material.lightingModel = .physicallyBased
         switch finish {
         case .shell:
-            material.diffuse.contents = NSColor(white: 0.90, alpha: 1)
-            material.roughness.contents = 0.12
+            material.diffuse.contents = NSColor(red: 0.89, green: 0.89, blue: 0.895, alpha: 1)
+            material.roughness.contents = 0.08
             material.clearCoat.contents = 1.0
         case .silicone:
             material.diffuse.contents = NSColor(red: 0.93, green: 0.94, blue: 0.945, alpha: 1)
@@ -170,17 +170,25 @@ enum BudsScene {
         return material
     }
 
-    /// Soft boxes in a dim room, wrapped around the scene for reflections.
-    private static var studio: NSImage {
-        NSImage(size: NSSize(width: 512, height: 256), flipped: false) { rect in
-            NSGradient(colors: [NSColor(white: 0.30, alpha: 1), NSColor(white: 0.50, alpha: 1),
-                                NSColor(white: 0.72, alpha: 1)])?.draw(in: rect, angle: 90)
-            NSColor.white.setFill()
-            for box in [NSRect(x: 20, y: 110, width: 70, height: 110), NSRect(x: 190, y: 165, width: 130, height: 60),
-                        NSRect(x: 340, y: 90, width: 34, height: 130), NSRect(x: 440, y: 120, width: 50, height: 90)] {
-                NSBezierPath(roundedRect: box, xRadius: 12, yRadius: 12).fill()
-            }
-            return true
-        }
+    /// Bright windows in a dim room, wrapped around the scene for reflections. Glossy white
+    /// plastic only shows crisp highlights when the windows are far brighter than the room.
+    private static var studio: Any? {
+        let width = 512, height = 256
+        let windows: [(x: ClosedRange<Int>, y: ClosedRange<Int>, light: Float)] = [
+            (20...85, 30...130, 9), (96...112, 30...130, 9), (190...245, 24...80, 8), (253...310, 24...80, 8),
+            (345...372, 40...170, 11), (440...490, 40...130, 9),
+        ]
+        var pixels = [SIMD4<Float>](repeating: .one, count: width * height)
+        for y in 0..<height { for x in 0..<width {
+            let sky = 1 - Float(y) / Float(height)
+            let light = windows.first { $0.x.contains(x) && $0.y.contains(y) }?.light ?? 0.32 + 0.55 * sky
+            pixels[y * width + x] = SIMD4(light, light, light, 1)
+        } }
+        let info = CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
+              let data = CGDataProvider(data: pixels.withUnsafeBytes { Data($0) } as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 32, bitsPerPixel: 128, bytesPerRow: width * 16,
+                       space: space, bitmapInfo: CGBitmapInfo(rawValue: info), provider: data,
+                       decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }
