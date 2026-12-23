@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="shell" x1="0" y1="196" x2="0" y2="820" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#e4ede7"/></linearGradient></defs>
+  <path fill="url(#shell)" d="M478 372C478 262 404 196 306 196C212 196 146 262 146 346C146 432 212 490 288 490C318 490 334 506 334 534V748A72 72 0 0 0 478 748Z"/>
+  <g transform="matrix(-1 0 0 1 1024 0)"><path fill="url(#shell)" d="M478 372C478 262 404 196 306 196C212 196 146 262 146 346C146 432 212 490 288 490C318 490 334 506 334 534V748A72 72 0 0 0 478 748Z"/></g>
+</svg>
