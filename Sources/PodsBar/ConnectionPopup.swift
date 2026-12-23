@@ -24,6 +24,7 @@ final class ConnectionPopup {
     private(set) var panel: NSPanel?
     private var dismissal: Task<Void, Never>?
     private var visible: [PodsDevice] = []
+    private var rise: SpringRise?
 
     func update(devices: [PodsDevice], arrivals: [PodsDevice]) {
         let previous = visible
@@ -32,6 +33,7 @@ final class ConnectionPopup {
         guard !visible.isEmpty else { close(); return }
         guard visible != previous, let screen = NSScreen.main else { return }
 
+        let isNew = self.panel == nil
         let panel = self.panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                          backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -41,14 +43,19 @@ final class ConnectionPopup {
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        let view = NSHostingView(rootView: ConnectionCard(devices: visible))
+        // Keep the same view while the card is up, so a battery update doesn't restart the spin.
+        let card = ConnectionCard(devices: visible)
+        let view = panel.contentView as? NSHostingView<ConnectionCard> ?? NSHostingView(rootView: card)
+        view.rootView = card
         panel.contentView = view
-        let size = view.fittingSize
-        let frame = screen.visibleFrame
-        panel.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.maxY - size.height - 12,
-                              width: size.width, height: size.height).integral, display: true)
-        panel.orderFrontRegardless()
+        let frame = Self.frame(for: view.fittingSize, screen: screen.frame, visible: screen.visibleFrame)
         self.panel = panel
+        if isNew {
+            appear(panel, at: frame)
+        } else {
+            rise?.stop()
+            panel.setFrame(frame, display: true)
+        }
 
         guard !arrivals.isEmpty else { return }
         dismissal?.cancel()
@@ -60,12 +67,79 @@ final class ConnectionPopup {
         }
     }
 
+    /// Centred a quarter of the way up the screen, but never over the Dock.
+    static func frame(for size: NSSize, screen: NSRect, visible: NSRect) -> NSRect {
+        NSRect(x: screen.midX - size.width / 2,
+               y: max(screen.minY + screen.height * 0.25 - size.height / 2, visible.minY + 12),
+               width: size.width, height: size.height).integral
+    }
+
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// Rise into place with a slight overshoot, like a system card.
+    private func appear(_ panel: NSPanel, at frame: NSRect) {
+        panel.alphaValue = 0
+        panel.setFrame(frame, display: true)
+        if !reduceMotion { rise = SpringRise(panel, to: frame.origin) }
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.25
+            panel.animator().alphaValue = 1
+        }
+    }
+
     func close() {
         dismissal?.cancel()
         dismissal = nil
-        panel?.orderOut(nil)
-        panel = nil
         visible = []
+        guard let panel else { return }
+        self.panel = nil
+        rise?.stop()
+        rise = nil
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.28
+            panel.animator().alphaValue = 0
+        }, completionHandler: { panel.orderOut(nil) })
+    }
+}
+
+/// Moves a window up on a spring. AppKit's own window animation ignores custom timing.
+@MainActor
+final class SpringRise: NSObject {
+    private static let distance: CGFloat = 56, duration: TimeInterval = 0.8
+    private let window: NSWindow
+    private let origin: NSPoint
+    private var link: CADisplayLink?
+    private var start: TimeInterval?
+
+    init(_ window: NSWindow, to origin: NSPoint) {
+        self.window = window
+        self.origin = origin
+        super.init()
+        window.setFrameOrigin(NSPoint(x: origin.x, y: origin.y - Self.distance))
+        link = window.displayLink(target: self, selector: #selector(step))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        let elapsed = link.timestamp - (start ?? link.timestamp)
+        if start == nil { start = link.timestamp }
+        let left = elapsed < Self.duration ? 1 - Self.progress(at: elapsed) : 0
+        window.setFrameOrigin(NSPoint(x: origin.x, y: origin.y - Self.distance * left))
+        if left == 0 { stop() }
+    }
+
+    /// A lightly damped spring going from 0 to 1.
+    nonisolated static func progress(at time: TimeInterval) -> CGFloat {
+        let damping = 0.65, frequency = 13.0
+        let ringing = frequency * (1 - damping * damping).squareRoot()
+        return 1 - exp(-damping * frequency * time)
+            * (cos(ringing * time) + damping * frequency / ringing * sin(ringing * time))
     }
 }
 
@@ -82,8 +156,6 @@ private struct ConnectionCard: View {
             if #available(macOS 26, *) {
                 content
                     .foregroundStyle(.white)
-                    .drawingGroup()
-                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                     .background(.black.opacity(0.38), in: shape)
                     .glassEffect(.clear, in: shape)
             } else {
@@ -99,39 +171,62 @@ private struct ConnectionCard: View {
         VStack(spacing: 16) {
             ForEach(devices) { device in
                 VStack(spacing: 7) {
-                    Image(systemName: symbol(for: device))
-                        .font(.system(size: 30, weight: .medium))
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 8, weight: .heavy))
-                                .foregroundStyle(.white)
-                                .frame(width: 14, height: 14)
-                                .background(Color.green, in: Circle())
-                                .offset(x: 6, y: 1)
-                        }
-                        .accessibilityLabel("Connected")
-                    Text(device.name)
-                        .font(.system(size: 15, weight: .semibold))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    HStack(spacing: 10) {
-                        if device.isSingleCell {
-                            reading("Battery", device.single)
-                        } else {
-                            reading("L", device.left)
-                            separator
-                            reading("R", device.right)
-                            separator
-                            reading("Case", device.caseLevel)
-                        }
+                    if !device.isSingleCell {
+                        SpinningBuds(hasTips: device.symbolName.hasPrefix("airpods.pro"))
+                            .frame(width: 216, height: 132)
                     }
-                    .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+                    if #available(macOS 26, *), !reduceTransparency {
+                        // The live 3D view can't go through drawingGroup, so only flatten the text.
+                        details(for: device)
+                            .drawingGroup()
+                            .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    } else {
+                        details(for: device)
+                    }
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 15)
         .frame(width: 248)
+    }
+
+    private func details(for device: PodsDevice) -> some View {
+        VStack(spacing: 7) {
+            if device.isSingleCell {
+                Image(systemName: symbol(for: device))
+                    .font(.system(size: 30, weight: .medium))
+                    .overlay(alignment: .bottomTrailing) { connectedBadge.offset(x: 6, y: 1) }
+            }
+            HStack(spacing: 6) {
+                Text(device.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if !device.isSingleCell { connectedBadge }
+            }
+            HStack(spacing: 10) {
+                if device.isSingleCell {
+                    reading("Battery", device.single)
+                } else {
+                    reading("L", device.left)
+                    separator
+                    reading("R", device.right)
+                    separator
+                    reading("Case", device.caseLevel)
+                }
+            }
+            .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+        }
+    }
+
+    private var connectedBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 8, weight: .heavy))
+            .foregroundStyle(.white)
+            .frame(width: 14, height: 14)
+            .background(Color.green, in: Circle())
+            .accessibilityLabel("Connected")
     }
 
     private func symbol(for device: PodsDevice) -> String {
