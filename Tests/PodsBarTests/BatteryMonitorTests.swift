@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import XCTest
 @testable import PodsBar
 
@@ -210,6 +210,29 @@ final class BatteryMonitorTests: XCTestCase {
         monitor.suspend()
         try await Task.sleep(for: .milliseconds(60))
         XCTAssertEqual(reader.calls, 1)
+    }
+
+    func testNoScansWhileTheDisplaysAreAsleep() async throws {
+        let reader = Reader()
+        let monitor = BatteryMonitor(defaults: isolatedDefaults(), read: { try await reader.read() },
+                                     connectionDelay: .milliseconds(20))
+        defer { monitor.stop() }
+        monitor.start()
+        try await waitUntil { reader.calls == 1 }
+        reader.complete([device("A")])
+        try await waitUntil { !monitor.isRefreshing }
+
+        let center = NSWorkspace.shared.notificationCenter
+        center.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(60))
+        monitor.refresh()
+        XCTAssertFalse(monitor.isRefreshing)
+        XCTAssertEqual(reader.calls, 1)
+
+        center.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        try await waitUntil { reader.calls == 2 }
+        reader.complete([device("A")])
+        XCTAssertEqual(monitor.primary?.address, "A")
     }
 
     func testAutomaticSelectionPrefersBudReadingsToCaseOnlyDevice() async throws {

@@ -25,13 +25,21 @@ final class ConnectionPopup {
     private var dismissal: Task<Void, Never>?
     private var visible: [PodsDevice] = []
     private var rise: SpringRise?
+    private let screen: () -> NSScreen?
+
+    init(screen: @escaping () -> NSScreen? = { NSScreen.main }) {
+        self.screen = screen
+    }
 
     func update(devices: [PodsDevice], arrivals: [PodsDevice]) {
         let previous = visible
         visible = visible.compactMap { old in devices.first { $0.address == old.address } }
         visible.append(contentsOf: arrivals)
         guard !visible.isEmpty else { close(); return }
-        guard visible != previous, let screen = NSScreen.main else { return }
+        guard visible != previous else { return }
+        // Without a display there is no card to close later. Forget the arrival, or the next
+        // battery change would open a card that never goes away.
+        guard let screen = self.screen() else { close(); return }
 
         let isNew = self.panel == nil
         let panel = self.panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -58,6 +66,11 @@ final class ConnectionPopup {
         }
 
         guard !arrivals.isEmpty else { return }
+        // The card never takes focus, so VoiceOver has to be told about it.
+        NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested, userInfo: [
+            .announcement: Self.announcement(for: arrivals),
+            .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ])
         dismissal?.cancel()
         let deadline = ContinuousClock.now + .seconds(4)
         dismissal = Task { [weak self] in
@@ -65,6 +78,15 @@ final class ConnectionPopup {
             guard !Task.isCancelled else { return }
             self?.close()
         }
+    }
+
+    static func announcement(for devices: [PodsDevice]) -> String {
+        devices.map { device in
+            let levels = device.isSingleCell ? [("battery", device.single)]
+                : [("left", device.left), ("right", device.right), ("case", device.caseLevel)]
+            let spoken = levels.compactMap { name, level in level.map { "\(name) \($0)%" } }
+            return (["\(device.name) connected"] + spoken).joined(separator: ", ")
+        }.joined(separator: ". ")
     }
 
     /// Centred a quarter of the way up the screen, but never over the Dock.

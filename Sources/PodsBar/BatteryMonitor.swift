@@ -176,22 +176,23 @@ final class BatteryMonitor: ObservableObject {
 
     private func observeSystemEvents() {
         let center = NSWorkspace.shared.notificationCenter
-        observers.append(center.addObserver(
-            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.started else { return }
-                self.suspend()
-            }
-        })
-        observers.append(center.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.started else { return }
-                self.resume()
-            }
-        })
+        // Nobody can see the menu bar while the displays are asleep, so don't scan then either.
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.started else { return }
+                    self.suspend()
+                }
+            })
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.started else { return }
+                    self.resume()
+                }
+            })
+        }
 
         var address = Self.audioDevicesAddress
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in

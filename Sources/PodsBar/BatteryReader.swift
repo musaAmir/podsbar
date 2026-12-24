@@ -91,7 +91,7 @@ enum BatteryReader {
                     // Input devices can expose the same single-battery key as headphones.
                     if let type = fields["device_minorType"] as? String {
                         let type = type.lowercased()
-                        if ["keyboard", "mouse", "trackpad", "pointing"].contains(where: type.contains) { continue }
+                        if ["keyboard", "mouse", "trackpad", "pointing", "gamepad", "joystick", "game controller"].contains(where: type.contains) { continue }
                     }
 
                     let device = PodsDevice(

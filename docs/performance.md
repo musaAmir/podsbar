@@ -42,7 +42,7 @@ macOS 14 was the deployment target, not the system used for these measurements.
 - One one-shot polling timer, with 25% tolerance, armed after a scan completes.
 - One replaceable delayed connection refresh. Device-event bursts do not accumulate
   sleeping tasks, and a follow-up that falls during a scan is handled on completion.
-- Polls and delayed refreshes are cancelled during system sleep and app shutdown.
+- Polls and delayed refreshes are cancelled while the displays or the Mac are asleep, and at app shutdown.
 - One cached status image. Unchanged device arrays are not republished.
 - No repeating freshness timer in the popover.
 - Sparkle manages one daily update-check schedule. Checks can be disabled in the popover;
