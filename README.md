@@ -27,6 +27,8 @@ Open the [DMG](https://github.com/musaAmir/podsbar/releases/download/v1.4.1/Pods
 
 Connect your AirPods to see a battery card for four seconds. The card closes automatically and keeps keyboard focus in your current app.
 
+Turn on **Notify at 20% and 10%** in the popover to get a notification before your AirPods run out.
+
 Already on 1.1.0 or later? Choose **Check for Updates…** in the popover to update in place.
 
 ## Build
