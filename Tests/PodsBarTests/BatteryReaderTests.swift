@@ -46,6 +46,7 @@ final class BatteryReaderTests: XCTestCase {
             ["Keyboard": ["device_minorType": "Keyboard", "device_batteryLevelMain": "99%"]],
             ["Mouse": ["device_minorType": "Mouse", "device_batteryLevelMain": "80%"]],
             ["Trackpad": ["device_minorType": "Trackpad", "device_batteryLevelMain": "70%"]],
+            ["Pad": ["device_minorType": "Gamepad", "device_batteryLevelMain": "50%"]],
             ["Renamed Max": ["device_minorType": "Headphones", "device_batteryLevelMain": "60%"]]
         ])
         XCTAssertEqual(try BatteryReader.parse(data).map(\.name), ["Renamed Max"])

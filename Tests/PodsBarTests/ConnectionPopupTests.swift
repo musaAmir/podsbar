@@ -16,6 +16,28 @@ final class ConnectionPopupTests: XCTestCase {
         XCTAssertEqual(frame.midY, 200 + 1080 * 0.25, accuracy: 1)
     }
 
+    func testArrivalWithoutADisplayNeverLeavesACardBehind() {
+        var hasDisplay = false
+        let popup = ConnectionPopup(screen: { hasDisplay ? NSScreen.screens.first : nil })
+        defer { popup.close() }
+        var buds = PodsDevice(name: "Buds", address: "A", left: 50, right: 60)
+        popup.update(devices: [buds], arrivals: [buds])
+        XCTAssertNil(popup.panel)
+
+        // The display is back and the battery level changes, but nothing new has connected.
+        hasDisplay = true
+        buds.left = 49
+        popup.update(devices: [buds], arrivals: [])
+        XCTAssertNil(popup.panel, "A card without an arrival has no timer to close it")
+    }
+
+    func testAnnouncementNamesTheDeviceAndOnlyReportedLevels() {
+        let buds = PodsDevice(name: "Buds", address: "A", left: 50, caseLevel: 80)
+        let max = PodsDevice(name: "Max", address: "B", single: 31)
+        XCTAssertEqual(ConnectionPopup.announcement(for: [buds, max]),
+                       "Buds connected, left 50%, case 80%. Max connected, battery 31%")
+    }
+
     func testCardStaysAboveATallDock() {
         let screen = NSRect(x: 0, y: 0, width: 1280, height: 720)
         let visible = NSRect(x: 0, y: 120, width: 1280, height: 575)
