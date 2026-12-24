@@ -5,6 +5,7 @@ import SwiftUI
 struct PopoverView: View {
     @ObservedObject var monitor: BatteryMonitor
     @ObservedObject var updates: UpdateController
+    @ObservedObject var alerts: LowBatteryAlerts
     @AppStorage("displayMode") private var displayModeRaw = DisplayMode.podsAndBoth.rawValue
 
     @State private var launchStatus = SMAppService.mainApp.status
@@ -31,8 +32,10 @@ struct PopoverView: View {
             launchStatus = SMAppService.mainApp.status
             monitor.refreshIfNeeded()
         }
+        .task { await alerts.refreshPermission() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             launchStatus = SMAppService.mainApp.status
+            Task { await alerts.refreshPermission() }
         }
     }
 
@@ -180,6 +183,18 @@ struct PopoverView: View {
                     .labelsHidden()
                     .controlSize(.small)
                     .fixedSize()
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                SettingSwitch(title: "Notify at 20% and 10%", isOn: Binding(
+                    get: { alerts.isEnabled }, set: alerts.setEnabled
+                ))
+
+                if alerts.isBlocked {
+                    Button("Allow notifications in System Settings…", action: alerts.openSettings)
+                        .buttonStyle(.link)
+                        .font(.system(size: 11))
                 }
             }
 

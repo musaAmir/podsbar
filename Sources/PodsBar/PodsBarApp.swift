@@ -22,6 +22,7 @@ private final class PodsBarDelegate: NSObject, NSApplicationDelegate, NSPopoverD
     private let monitor = BatteryMonitor()
     private let connectionPopup = ConnectionPopup()
     private let updates = UpdateController()
+    private let alerts = LowBatteryAlerts()
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
     private var keyMonitor: Any?
@@ -54,6 +55,7 @@ private final class PodsBarDelegate: NSObject, NSApplicationDelegate, NSPopoverD
             .store(in: &subscriptions)
         monitor.onConnectionUpdate = { [weak self] devices, arrivals in
             self?.connectionPopup.update(devices: devices, arrivals: arrivals)
+            self?.alerts.update(devices)
         }
         monitor.start()
         updates.willPresentUI = { [weak self] in self?.popover?.performClose(nil) }
@@ -95,7 +97,7 @@ private final class PodsBarDelegate: NSObject, NSApplicationDelegate, NSPopoverD
         let popover = NSPopover()
         popover.behavior = .transient
         popover.delegate = self
-        popover.contentViewController = NSHostingController(rootView: PopoverView(monitor: monitor, updates: updates))
+        popover.contentViewController = NSHostingController(rootView: PopoverView(monitor: monitor, updates: updates, alerts: alerts))
         self.popover = popover
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate()
